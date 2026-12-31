@@ -107,7 +107,8 @@ test('same reason in the same place shares one group; other reasons and places d
   // Neither the pin nor the group gives the real position away.
   const pin = found.people.find((x: any) => x.user.name === 'Asha');
   assert.ok(pin.lat !== HERE.lat && pin.lng !== HERE.lng);
-  assert.ok(!JSON.stringify(found).includes(String(HERE.lat)));
+  // The whole number only: a random pin can share its first digits by chance.
+  assert.doesNotMatch(JSON.stringify(found), new RegExp(`${HERE.lat}(?!\\d)`));
 });
 
 test('people posting the same new reason at the same moment land in one group', async () => {
