@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Image, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -108,13 +108,15 @@ export function useLeft() {
   return (expiresAt: string, now: number) => (Date.parse(expiresAt) - now) / life;
 }
 
-export function TopBar({ title, sub, left, right, fallback = '/', onBack }: {
+export function TopBar({ title, sub, left, right, fallback = '/', onBack, modal }: {
   title: string; sub?: string; left?: ReactNode; right?: ReactNode; fallback?: '/' | '/chats' | '/me'; onBack?(): void;
+  /** The screen opens as a card, which on an iPhone already starts below the status bar. */
+  modal?: boolean;
 }) {
   const { top } = useSafeAreaInsets();
   const router = useRouter();
   return (
-    <View style={[s.topBar, { paddingTop: top + 8 }]}>
+    <View style={[s.topBar, { paddingTop: modal && Platform.OS === 'ios' ? 16 : top + 8 }]}>
       <IconButton name="chevron-back" label="Back" onPress={() => onBack ? onBack() : (router.canGoBack() ? router.back() : router.replace(fallback))} />
       {left}
       <View style={{ flex: 1 }}>
@@ -134,8 +136,10 @@ export function Sheet({ open, title, text, actions, onClose }: {
   const { bottom } = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="Close menu">
-        <Pressable style={[s.sheet, { paddingBottom: bottom + 16 }]} accessible={false} onPress={() => {}}>
+      {/* The background is a sibling, not a parent: VoiceOver cannot reach anything inside a button. */}
+      <View style={s.scrim}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close menu" />
+        <View style={[s.sheet, { paddingBottom: bottom + 16 }]}>
           <T kind="heading">{title}</T>
           {text && <T style={{ color: color.muted }}>{text}</T>}
           <View style={{ height: 8 }} />
@@ -146,8 +150,8 @@ export function Sheet({ open, title, text, actions, onClose }: {
             </Pressable>
           ))}
           <Pressable accessibilityRole="button" onPress={onClose} style={s.sheetRow}><T style={{ color: color.muted }}>Cancel</T></Pressable>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }

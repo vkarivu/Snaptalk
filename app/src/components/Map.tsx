@@ -11,7 +11,7 @@ export function MapView({ start, target, pins, me, onMove, onPin }: MapProps) {
   }, [target]);
   return (
     <NativeMap
-      style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} attribution
+      style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} attribution logoPosition={{ top: 8, left: 8 }}
       onRegionDidChange={(e) => {
         const { bounds: [west, south, east, north], zoom } = e.nativeEvent;
         onMove({ west, south, east, north }, zoom);
