@@ -34,16 +34,6 @@ export async function verifyApple(token: string, c: Config): Promise<Identity> {
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 export const identityHash = (provider: string, sub: string) => sha256(`${provider}:${sub}`);
 
-export const MIN_AGE = 18;
-/** Full years on the given day, or null when the text is not a possible birth date. */
-export function ageOn(birthDate: string, now = new Date()): number | null {
-  const born = new Date(`${birthDate}T00:00:00Z`);
-  if (Number.isNaN(born.getTime()) || born.toISOString().slice(0, 10) !== birthDate) return null;
-  const hadBirthday = now.toISOString().slice(5, 10) >= birthDate.slice(5);
-  const age = now.getUTCFullYear() - born.getUTCFullYear() - (hadBirthday ? 0 : 1);
-  return age < 0 || age > 120 ? null : age;
-}
-
 /** Finds or creates the person and opens a session. Returns null when they are banned. */
 export async function signIn(db: Db, id: Identity): Promise<{ token: string; user: Row } | null> {
   const banned = await db.query('select 1 from bans where identity_hash = $1', [identityHash(id.provider, id.sub)]);
