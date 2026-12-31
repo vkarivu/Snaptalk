@@ -1,0 +1,30 @@
+# Render reads this file and shows the plans and cost before it creates anything.
+# Prices on render.com/pricing in December 2026: server $7, database $6, 5 GB storage $1.50 a month.
+services:
+  - type: web
+    name: snaptalk
+    runtime: docker
+    plan: 0.5c-512mb
+    region: singapore # cannot be changed later, and must match the database
+    numInstances: 1 # live chat travels inside one process, see README.md
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off" # new code goes live only when you press Manual Deploy
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: snaptalk-db
+          property: connectionString
+      - key: PIN_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "true"
+      - key: EXPO_PUBLIC_CONTACT_EMAIL # shown to everyone on the rules page
+        sync: false
+
+databases:
+  - name: snaptalk-db
+    plan: 0.1c-256mb
+    region: singapore
+    postgresMajorVersion: "18"
+    diskSizeGB: 5
+    ipAllowList: [] # only the server can reach the database

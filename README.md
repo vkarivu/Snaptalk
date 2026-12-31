@@ -35,7 +35,18 @@ The web client id is already in the code (`app/src/lib/google.ts` and `server/sr
 3. Create an **iOS** client with your bundle id, and an **Android** client with your package name and the SHA-1 of your signing key (`npx eas-cli@latest credentials` shows it).
 4. Put the iOS client id in `app/.env` as `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. The Android client id is not written anywhere, but it must exist.
 
-## Put it online
+## Put it online with Render
+
+1. In [Render](https://dashboard.render.com/blueprints), choose **New Blueprint Instance** and pick this repository. Render reads `render.yaml`.
+2. Enter a contact email address. Everyone can see it on the rules page.
+3. Check the plans and the cost, then approve. The first build takes a few minutes.
+4. Copy the site's address and add it to the authorised JavaScript origins of the Google **Web** client.
+
+New code does not go live by itself. Press **Manual Deploy** on the `snaptalk` service when you want it. To see reports, open the service's **Shell** and run `node src/moderate.ts`.
+
+Render keeps database backups for 3 days on the Hobby plan, so a deleted message can still be in a backup for that long.
+
+## Put it online somewhere else
 
 Any host that runs a Docker image and offers PostgreSQL works. Build the `Dockerfile` with the build argument `EXPO_PUBLIC_CONTACT_EMAIL`, then set the values from `server/.env.example`. The site needs HTTPS, because browsers only share a location with secure pages.
 
