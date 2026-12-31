@@ -6,6 +6,7 @@ import type { MapProps, Pin } from '@/components/map-types';
 import { PersonMenu } from '@/components/PersonMenu';
 import { SearchHint } from '@/components/SearchHint';
 import { Avatar, Button, Icon, IconButton, T, useLeft } from '@/components/ui';
+import { appName } from '@/lib/app-name';
 import { api, errorText } from '@/lib/api';
 import { cluster } from '@/lib/cluster';
 import { distance, people as peopleText, timeLeft, useNow } from '@/lib/format';
@@ -222,7 +223,7 @@ export default function Nearby() {
   const permission = (placeState === 'denied' || placeState === 'failed') && !place && (
     <View style={s.notice}>
       <T kind="small" style={{ flex: 1, color: color.ink }}>
-        {placeState === 'denied' ? 'Location is off. Allow it for Snaptalk in your settings to see who is near you and to post.' : 'We could not find where you are.'}
+        {placeState === 'denied' ? `Location is off. Allow it for ${appName} in your settings to see who is near you and to post.` : 'We could not find where you are.'}
       </T>
       <Pressable accessibilityRole="button" onPress={goHome} hitSlop={10}><T kind="strong" style={{ fontSize: 14, textDecorationLine: 'underline' }}>Try again</T></Pressable>
     </View>

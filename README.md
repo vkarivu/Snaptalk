@@ -1,5 +1,7 @@
 # Snaptalk
 
+The name people see is set in one place: `app/app-name.json`.
+
 Find the people who are in the same place for the same reason, and talk to them for a day. One code base for the browser, iPhone and Android.
 
 | Folder | What it is |
@@ -83,7 +85,7 @@ Set the values of `app/.env` as EAS environment variables too, because `.env` is
 
 ### Try the iPhone app without a paid Apple account
 
-The GitHub workflow **iPhone test builds** makes two apps on a GitHub Mac and keeps them for 7 days. `Snaptalk-simulator` opens in the iPhone simulator. `Snaptalk-device` is unsigned, so sign it with your own Apple account before you install it. The simulator app expects the server on `http://localhost:4000`. The device app uses the live site.
+The GitHub workflow **iPhone test builds** makes two apps on a GitHub Mac and keeps them for 7 days. The one ending in `-simulator` opens in the iPhone simulator. The one ending in `-device` is unsigned, so sign it with your own Apple account before you install it. The simulator app expects the server on `http://localhost:4000`. The device app uses the live site.
 
 ## Before the App Store
 

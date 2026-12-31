@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Button, Center, T } from '@/components/ui';
+import { appName } from '@/lib/app-name';
 import { SessionProvider, useSession } from '@/lib/session';
 import { color } from '@/lib/theme';
 import { DeleteAccount, Rules } from '@/screens/Rules';
@@ -38,7 +39,7 @@ function Screens() {
   if (status === 'offline') {
     return (
       <Center>
-        <T kind="heading">Snaptalk cannot be reached</T>
+        <T kind="heading">{appName} cannot be reached</T>
         <T style={{ color: color.muted, textAlign: 'center' }}>Check your internet connection, then try again.</T>
         <Button label="Try again" onPress={retry} />
       </Center>
@@ -51,7 +52,7 @@ function Screens() {
   if (status === 'setup') return <Setup />;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.surface } }}>
-      <Stack.Screen name="(tabs)" options={{ title: 'Snaptalk' }} />
+      <Stack.Screen name="(tabs)" options={{ title: appName }} />
       <Stack.Screen name="post" options={{ presentation: 'modal', title: 'New post' }} />
       <Stack.Screen name="thread/[id]" options={{ title: 'Group' }} />
       <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />

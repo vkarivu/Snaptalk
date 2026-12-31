@@ -52,25 +52,26 @@ jobs:
           sudo xcode-select -s "$newest"
           xcodebuild -version
       - run: npm ci
+      - run: echo "APP_NAME=$(node -p "require('./app-name.json').name")" >> "$GITHUB_ENV"
       - run: npx expo prebuild --platform ios
       - run: >-
-          xcodebuild -workspace ios/Snaptalk.xcworkspace -scheme Snaptalk -configuration Release
+          xcodebuild -workspace "ios/$APP_NAME.xcworkspace" -scheme "$APP_NAME" -configuration Release
           -sdk ${{ matrix.sdk }} -destination 'generic/platform=${{ matrix.platform }}' -derivedDataPath build
           ARCHS=arm64 ${{ matrix.signing }} -quiet build
       - name: Check what was built
         run: |
-          app=build/Build/Products/Release-${{ matrix.sdk }}/Snaptalk.app
-          lipo -archs "$app/Snaptalk"
-          xcrun vtool -show-build "$app/Snaptalk" | grep -E 'platform|minos'
+          app="build/Build/Products/Release-${{ matrix.sdk }}/$APP_NAME.app"
+          lipo -archs "$app/$APP_NAME"
+          xcrun vtool -show-build "$app/$APP_NAME" | grep -E 'platform|minos'
           test -s "$app/main.jsbundle"
           grep -c "$EXPO_PUBLIC_API_URL" "$app/main.jsbundle"
           grep -c "$EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID" "$app/main.jsbundle"
           # Google returns to the app through its client id, reversed, as a URL scheme.
           plutil -extract CFBundleURLTypes json -o - "$app/Info.plist" | grep "com.googleusercontent.apps.${EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID%%.*}"
           plutil -extract NSAppTransportSecurity json -o - "$app/Info.plist"; echo
-          ditto -c -k --keepParent "$app" Snaptalk-${{ matrix.name }}.zip
+          ditto -c -k --keepParent "$app" "$APP_NAME-${{ matrix.name }}.zip"
       - uses: actions/upload-artifact@v7
         with:
-          name: Snaptalk-${{ matrix.name }}
-          path: app/Snaptalk-${{ matrix.name }}.zip
+          name: ${{ env.APP_NAME }}-${{ matrix.name }}
+          path: app/${{ env.APP_NAME }}-${{ matrix.name }}.zip
           retention-days: 7
