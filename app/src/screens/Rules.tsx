@@ -32,7 +32,7 @@ function Contact({ subject, label }: { subject: string; label: string }) {
 export function Rules({ onBack }: { onBack?(): void }) {
   const hours = useSession().config?.lifetimeHours ?? 24;
   const parts: [string, string][] = [
-    ['Who can use it', `You must be 18 or older. ${appName} asks for your birth date once to check, and does not save it. If you are under 18, your account is deleted, and a scrambled code of your sign-in is kept for one day so that you cannot try again at once.`],
+    ['Who can use it', `${appName} is only for people aged 18 and over. Accounts of younger people can be removed.`],
     ['What others see', 'Your name, your picture, your posts, and an approximate pin while you have an active post. Your email address and exact position are never shown to other people.'],
     [`What ${appName} collects`, `When you sign in, Google or Apple gives ${appName} an account number and, if you share them, your name and email address. Google may also give your picture. While the app is open and you allow it, ${appName} receives your position. It also stores what you write, the picture you choose, the people you block and the reports you send.`],
     ['What it is used for', 'To sign you in, to show who is near you, to put your post in the right group, to deliver messages, and to keep people safe. There are no ads. Your data is not sold, and it is not used to follow you in other apps.'],

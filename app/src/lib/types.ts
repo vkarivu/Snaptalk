@@ -1,5 +1,5 @@
 export interface User { id: string; name: string; avatar: string | null }
-export interface Me extends User { email: string | null; registered: boolean; needsBirthDate?: boolean; lat: number | null; lng: number | null }
+export interface Me extends User { email: string | null; registered: boolean; lat: number | null; lng: number | null }
 export interface ServerConfig { google: boolean; apple: boolean; devLogin: boolean; review: boolean; contactEmail: string | null; groupRadiusMeters: number; lifetimeHours: number }
 export interface Message {
   id: string; threadId: string | null; conversationId: string | null; isPost: boolean;

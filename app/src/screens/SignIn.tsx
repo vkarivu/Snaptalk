@@ -12,7 +12,7 @@ import { color, font } from '@/lib/theme';
 import type { Me } from '@/lib/types';
 
 export function SignIn() {
-  const { config, notice, signedIn } = useSession();
+  const { config, signedIn } = useSession();
   const { top, bottom } = useSafeAreaInsets();
   const [name, setName] = useState('');
   const [error, setError] = useState('');
@@ -45,7 +45,6 @@ export function SignIn() {
       </View>
       <View style={[s.panel, { paddingBottom: bottom + 28 }]}>
         <View style={s.inner}>
-          {!!notice && <T kind="error" accessibilityLiveRegion="polite">{notice}</T>}
           {google && <GoogleButton onToken={(idToken) => enter('/auth/google', { idToken })} onError={setError} />}
           {config?.apple && <AppleButton onToken={(idToken, n) => enter('/auth/apple', { idToken }, n)} onError={setError} />}
           {config?.devLogin && (
@@ -68,7 +67,7 @@ export function SignIn() {
           {!google && !config?.devLogin && <T kind="error">Google sign-in is not set up on this server yet.</T>}
           {!!error && <T kind="error" accessibilityLiveRegion="polite">{error}</T>}
           <T kind="small" style={{ textAlign: 'center' }}>
-            {appName} is for people aged 18 and over. By continuing you accept the <T kind="small" accessibilityRole="link" onPress={() => setRules(true)} style={{ textDecorationLine: 'underline', color: color.ink }}>privacy and community rules</T>.
+            {appName} is for people aged 18 and over. By continuing you confirm that you are, and accept the <T kind="small" accessibilityRole="link" onPress={() => setRules(true)} style={{ textDecorationLine: 'underline', color: color.ink }}>privacy and community rules</T>.
           </T>
         </View>
       </View>

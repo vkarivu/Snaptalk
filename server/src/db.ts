@@ -28,8 +28,6 @@ create table if not exists users (
   located_at timestamptz,
   created_at timestamptz not null default now()
 );
--- Only the answer is stored, never the birth date. Accounts from before the age check have to answer once.
-alter table users add column if not exists adult boolean not null default false;
 create table if not exists sessions (
   token_hash text primary key,
   user_id uuid not null references users on delete cascade,
@@ -102,11 +100,9 @@ create table if not exists reports (
   reason text not null,
   created_at timestamptz not null default now()
 );
--- Stops a second try with another birth date. Rows are deleted after a day.
-create table if not exists age_refusals (
-  identity_hash text primary key,
-  created_at timestamptz not null default now()
-);
+-- Left over from the birth date question of 31 December 2026.
+alter table users drop column if exists adult;
+drop table if exists age_refusals;
 create table if not exists bans (
   identity_hash text primary key,
   created_at timestamptz not null default now()
