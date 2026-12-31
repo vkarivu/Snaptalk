@@ -44,7 +44,10 @@ const notBlocked = (col: string) =>
 
 export async function buildApp(db: Db, config: Config) {
   const app = Fastify({
-    logger: config.production ? { level: 'info', redact: ['req.headers.authorization'] } : false,
+    // Only the path is logged. A search carries the person's exact position and words in its query string.
+    logger: config.production
+      ? { level: 'info', serializers: { req: (r) => ({ method: r.method, url: r.url.split('?')[0] }) } }
+      : false,
     trustProxy: config.trustProxy,
     bodyLimit: 64 * 1024,
   });
