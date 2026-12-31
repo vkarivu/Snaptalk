@@ -5,7 +5,7 @@ const appId = process.env.APP_ID ?? 'com.snaptalk.app';
 const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 // A free Apple account cannot sign an app that has Sign in with Apple. Set APPLE_SIGN_IN=false for such a test build.
 const appleSignIn = process.env.APPLE_SIGN_IN !== 'false';
-// Lets a test iPhone reach a server on a computer in the same Wi-Fi over plain http. Never set this for a store build.
+// Lets a test phone reach a server on a computer in the same Wi-Fi over plain http. Never set this for a store build.
 const localServer = process.env.LOCAL_SERVER === 'true';
 const plainHttp = { NSExceptionAllowsInsecureHTTPLoads: true };
 const locationReason =
@@ -46,6 +46,8 @@ const config: ExpoConfig = {
     'expo-font',
     ['expo-secure-store', { faceIDPermission: false }],
     'expo-apple-authentication',
+    // Android blocks plain http unless allowed.
+    ...(localServer ? [['expo-build-properties', { android: { usesCleartextTraffic: true } }] as [string, any]] : []),
     '@maplibre/maplibre-react-native',
     ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: '#FFC629' }],
     ['expo-location', {
