@@ -27,7 +27,7 @@ jobs:
             platform: iOS
             signing: CODE_SIGNING_ALLOWED=NO
             apple_sign_in: 'false'
-            server: https://snaptalk-0vk1.onrender.com
+            server: https://cotopic.onrender.com
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
@@ -35,7 +35,7 @@ jobs:
         working-directory: app
     env:
       EXPO_PUBLIC_API_URL: ${{ matrix.server }}
-      # Public by design, like the web client id. Google ties it to the bundle id com.snaptalk.app.
+      # Public by design, like the web client id. Google ties it to the bundle id com.snaptalk.app, which is only for tests with a free Apple team.
       EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: 823040372763-js6mcuj76aqmd1qk7amiek54t1v0j7t0.apps.googleusercontent.com
       APPLE_SIGN_IN: ${{ matrix.apple_sign_in }}
       LANG: en_US.UTF-8

@@ -87,6 +87,8 @@ Set the values of `app/.env` as EAS environment variables too, because `.env` is
 
 The GitHub workflow **iPhone test builds** makes two apps on a GitHub Mac and keeps them for 7 days. The one ending in `-simulator` opens in the iPhone simulator. The one ending in `-device` is unsigned, so sign it with your own Apple account before you install it. The simulator app expects the server on `http://localhost:4000`. The device app uses the live site.
 
+Do not sign a test build with the app ID you plan to use in the App Store. An ID that a free Apple account has registered [cannot be handed over](https://developer.apple.com/forums/thread/843925) to a paid one. `com.snaptalk.app` is such a test ID.
+
 ## Before the App Store
 
 - Set a contact address (`CONTACT_EMAIL`, or `EXPO_PUBLIC_CONTACT_EMAIL` on the existing Render service). The server sends it to every app, so the phone apps need no new build. Check reports often: `cd server && npm run moderate`. It can also ban an account.
