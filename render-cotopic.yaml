@@ -1,0 +1,21 @@
+# The site at cotopic.onrender.com. Render cannot rename an address, so this is a second server next to the one in render.yaml.
+# It uses the same database and settings, which it reads from that older server.
+# Before the older server is deleted, set DATABASE_URL, PIN_SECRET and the contact address here as plain values on Render.
+services:
+  - type: web
+    name: cotopic
+    runtime: docker
+    plan: free
+    region: oregon # the same as the database
+    numInstances: 1
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        fromService: { type: web, name: snaptalk-0vk1, envVarKey: DATABASE_URL }
+      - key: PIN_SECRET
+        fromService: { type: web, name: snaptalk-0vk1, envVarKey: PIN_SECRET }
+      - key: EXPO_PUBLIC_CONTACT_EMAIL
+        fromService: { type: web, name: snaptalk-0vk1, envVarKey: EXPO_PUBLIC_CONTACT_EMAIL }
+      - key: TRUST_PROXY
+        value: "true"
