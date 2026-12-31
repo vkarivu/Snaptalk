@@ -17,7 +17,7 @@ const box = { south: 12.9, north: 13.2, west: 80.1, east: 80.4 };
 before(async () => {
   // TEST_DATABASE_URL must point at an empty database made for this test.
   db = await openDb(process.env.TEST_DATABASE_URL, 'memory://');
-  built = await buildApp(db, { ...config, devLogin: true, webDir: '/nonexistent' });
+  built = await buildApp(db, { ...config, devLogin: true, googleClientIds: [], webDir: '/nonexistent' });
   base = await built.app.listen({ port: 0, host: '127.0.0.1' });
 });
 after(async () => {

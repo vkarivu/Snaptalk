@@ -16,7 +16,7 @@ cd server && npm install && npm run dev      # first terminal
 cd app && npm install && npm run web         # second terminal
 ```
 
-Open the address that Expo prints. Until Google is set up, sign in with a test name. To chat with yourself, open a second private window with another name. The test sign-in does not exist when `NODE_ENV=production`.
+Open the address that Expo prints. To skip Google, sign in with a test name. To chat with yourself, open a second private window with another name. The test sign-in does not exist when `NODE_ENV=production`.
 
 ## How it behaves
 
@@ -28,14 +28,16 @@ Open the address that Expo prints. Until Google is set up, sign in with a test n
 
 ## Turn on Google sign-in
 
-1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create a project and fill in the consent screen.
-2. Create a **Web** client. Add `http://localhost:8081` and your website address as authorised JavaScript origins.
+The web client id is already in the code (`app/src/lib/google.ts` and `server/src/config.ts`).
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), fill in the consent screen.
+2. Open the **Web** client. Add `http://localhost`, `http://localhost:8081` and later your website address as authorised JavaScript origins.
 3. Create an **iOS** client with your bundle id, and an **Android** client with your package name and the SHA-1 of your signing key (`npx eas-cli@latest credentials` shows it).
-4. Put the web client id in `server/.env` as `GOOGLE_CLIENT_IDS` and in `app/.env` as `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Put the iOS client id in `app/.env` as `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. The Android client id is not written anywhere, but it must exist.
+4. Put the iOS client id in `app/.env` as `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. The Android client id is not written anywhere, but it must exist.
 
 ## Put it online
 
-Any host that runs a Docker image and offers PostgreSQL works. Build the `Dockerfile` with the build arguments `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and `EXPO_PUBLIC_CONTACT_EMAIL`, then set the values from `server/.env.example`. The site needs HTTPS, because browsers only share a location with secure pages.
+Any host that runs a Docker image and offers PostgreSQL works. Build the `Dockerfile` with the build argument `EXPO_PUBLIC_CONTACT_EMAIL`, then set the values from `server/.env.example`. The site needs HTTPS, because browsers only share a location with secure pages.
 
 Run one copy of the server. Live messages travel inside one process, so a second copy needs a shared channel such as PostgreSQL `LISTEN/NOTIFY` in `server/src/hub.ts`.
 

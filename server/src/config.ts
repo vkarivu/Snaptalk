@@ -25,7 +25,8 @@ export const config = {
   lifetimeHours: num('LIFETIME_HOURS', 24),
   /** Reports keep a copy of the reported text for this long, so it can be reviewed. */
   reportRetentionDays: num('REPORT_RETENTION_DAYS', 30),
-  googleClientIds: list(env.GOOGLE_CLIENT_IDS),
+  /** The same web client id as app/src/lib/google.ts. It is public, not a secret. */
+  googleClientIds: list(env.GOOGLE_CLIENT_IDS || '823040372763-drqa6pnp99g94647ghle5o3is4m89s50.apps.googleusercontent.com'),
   /** The app's bundle id, which is the audience of Sign in with Apple tokens. */
   appleAudiences: list(env.APPLE_CLIENT_IDS),
   /** Sign-in by typed name, for trying the app before Google is set up. Never on in production. */

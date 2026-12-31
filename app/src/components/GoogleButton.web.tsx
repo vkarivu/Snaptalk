@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { googleWebClientId } from '@/lib/google';
 
-const clientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-export const googleReady = !!clientId;
+export const googleReady = !!googleWebClientId;
 
 let script: Promise<void> | undefined;
 const load = () =>
@@ -24,7 +24,7 @@ export function GoogleButton({ onToken, onError }: { onToken(idToken: string): P
     load().then(() => {
       if (gone || !box.current) return;
       const { id } = (window as any).google.accounts;
-      id.initialize({ client_id: clientId, callback: (r: { credential: string }) => void handlers.current.onToken(r.credential) });
+      id.initialize({ client_id: googleWebClientId, callback: (r: { credential: string }) => void handlers.current.onToken(r.credential) });
       id.renderButton(box.current, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', width: 320 });
     }).catch(() => handlers.current.onError('Google sign-in could not load. Check your connection or ad blocker, then reload.'));
     return () => { gone = true; };

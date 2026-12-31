@@ -1,8 +1,9 @@
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 import { useState } from 'react';
+import { googleWebClientId } from '@/lib/google';
 import { Button } from './ui';
 
-export const googleReady = !!process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+export const googleReady = !!googleWebClientId;
 
 export function GoogleButton({ onToken, onError }: { onToken(idToken: string): Promise<void>; onError(text: string): void }) {
   const [busy, setBusy] = useState(false);
@@ -10,7 +11,7 @@ export function GoogleButton({ onToken, onError }: { onToken(idToken: string): P
     setBusy(true);
     try {
       GoogleSignin.configure({
-        webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+        webClientId: googleWebClientId,
         iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
       });
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
