@@ -1,7 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapView } from '@/components/Map';
 import type { MapProps, Pin } from '@/components/map-types';
 import { PersonMenu } from '@/components/PersonMenu';
@@ -20,7 +19,6 @@ const NEAR_ZOOM = 15;
 export default function Nearby() {
   const router = useRouter();
   const { place, placeState, locate } = useSession();
-  const { top } = useSafeAreaInsets();
   const wide = useWindowDimensions().width >= WIDE;
   const now = useNow();
   const left = useLeft();
@@ -216,7 +214,7 @@ export default function Nearby() {
   const map = (
     <View style={{ flex: keyboard && !wide ? 0.5 : 1, overflow: 'hidden' }} onLayout={(e) => { if (!keyboard) setMapHeight(e.nativeEvent.layout.height); }}>
       <View style={keyboard && !wide ? { height: mapHeight } : { flex: 1 }}>
-        <MapView start={start} target={target} pins={pins} me={place} top={wide ? 0 : top} onMove={(bounds, z) => setView({ bounds, zoom: z })} onPin={onPin} />
+        <MapView start={start} target={target} pins={pins} me={place} onMove={(bounds, z) => setView({ bounds, zoom: z })} onPin={onPin} />
       </View>
       <IconButton name="locate" label="Go to where I am" onPress={goHome} style={s.locate} />
     </View>
