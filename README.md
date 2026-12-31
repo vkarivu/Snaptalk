@@ -24,7 +24,7 @@ Open the address that Expo prints. To skip Google, sign in with a test name. To 
 - **Same place:** within 500 metres. Change it with `GROUP_RADIUS_METERS`.
 - **Search:** finds the exact words, in order, in the reason or the message.
 - **Pins:** others see a spot inside a square of about 220 metres. The exact position is never sent to them and is not stored with the post.
-- **24 hours:** expired messages are hidden at once and deleted from the database within a minute. Database backups made by your host may keep them longer, so set a short backup period.
+- **24 hours:** expired messages are hidden at once and deleted from the database within a minute while the server runs. Database backups made by your host may keep them longer, so set a short backup period.
 
 ## Turn on Google sign-in
 
@@ -42,9 +42,25 @@ The web client id is already in the code (`app/src/lib/google.ts` and `server/sr
 3. Check the plans and the cost, then approve. The first build takes a few minutes.
 4. Copy the site's address and add it to the authorised JavaScript origins of the Google **Web** client.
 
-New code does not go live by itself. Press **Manual Deploy** on the `snaptalk` service when you want it. To see reports, open the service's **Shell** and run `node src/moderate.ts`.
+New code does not go live by itself. Press **Manual Deploy** on the `snaptalk` service when you want it.
 
-Render keeps database backups for 3 days on the Hobby plan, so a deleted message can still be in a backup for that long.
+### Limits of the free plan
+
+`render.yaml` uses Render's [free plan](https://render.com/docs/free). It suits a trial, not a launch.
+
+- **Sleep:** the server sleeps after 15 minutes without visitors. The next visitor waits about a minute. Expired messages are deleted when it wakes, before it answers anyone.
+- **Database:** it stops 30 days after it is created. Render deletes it 14 days later unless you upgrade it. It holds 1 GB and has no backups.
+- **Shared limits:** all free web services in a workspace share 750 hours a month, and stop until the next month when those run out. Traffic is limited too. Beyond the limit, Render charges you if a payment method is saved, and otherwise stops the free services for the rest of the month.
+
+To upgrade, change the two plans as the comment in `render.yaml` says. Paid databases have backups, so a deleted message can stay in a backup for a few days.
+
+### Reports
+
+The free plan has no shell, so handle reports from your computer:
+
+1. Open the database in Render and add your own IP address to its access list.
+2. Copy its **External Database URL** and run `cd server && DATABASE_URL='<url>?sslmode=require' npm run moderate`.
+3. Remove your IP address from the list again. Treat the URL like a password.
 
 ## Put it online somewhere else
 

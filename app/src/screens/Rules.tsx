@@ -8,7 +8,7 @@ export function Rules({ onBack }: { onBack?(): void }) {
   const hours = useSession().config?.lifetimeHours ?? 24;
   const parts: [string, string][] = [
     ['What others see', 'Your name, your picture, your posts, and an approximate pin while you have an active post. Your email address and exact position are never shown.'],
-    ['What we keep', `Posts and messages are deleted ${hours} hours after they are sent. Your last position is deleted ${hours} hours after it was updated. Your name, picture and email address stay until you delete your account. Backups, which are only used to recover from a failure, can hold deleted data for a few more days.`],
+    ['What we keep', `Posts and messages disappear ${hours} hours after they are sent, and your last position expires ${hours} hours after it was updated. The server then deletes them within a minute, or as soon as it wakes up if nobody was using Snaptalk. Your name, picture and email address stay until you delete your account. If the service keeps backups to recover from a failure, they can hold deleted data for a few more days.`],
     ['Reports', 'When someone reports a message, a copy of its text is kept for up to 30 days so it can be reviewed, even after the message itself is deleted.'],
     ['How to behave', 'No harassment, hate, threats, sexual content, scams or spam. There is no tolerance for abuse. Accounts that break these rules are removed.'],
     ['Stay safe', 'You are talking to strangers. Meet in public places, and do not share passports, bank details or codes.'],
