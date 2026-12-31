@@ -37,7 +37,7 @@ export function SignIn() {
     <ScrollView style={{ backgroundColor: color.accent }} contentContainerStyle={[s.page, { paddingTop: top + 40 }]} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
       <View style={s.hero}>
         <Image source={require('../../assets/splash-icon.png')} style={{ width: 96, height: 96, marginLeft: -10 }} aria-hidden />
-        <T kind="title" style={{ fontFamily: font.title, fontSize: 44, lineHeight: 48 }}>Snaptalk</T>
+        <T kind="title" style={{ fontFamily: font.title, fontSize: 44, lineHeight: 48 }}>Throngo</T>
         <T style={{ fontSize: 19, lineHeight: 27 }}>
           Find the people who are here for the same reason as you, and talk to them today. Everything you write is gone after {config?.lifetimeHours ?? 24} hours.
         </T>

@@ -38,7 +38,7 @@ function Screens() {
   if (status === 'offline') {
     return (
       <Center>
-        <T kind="heading">Snaptalk cannot be reached</T>
+        <T kind="heading">Throngo cannot be reached</T>
         <T style={{ color: color.muted, textAlign: 'center' }}>Check your internet connection, then try again.</T>
         <Button label="Try again" onPress={retry} />
       </Center>
@@ -51,7 +51,7 @@ function Screens() {
   if (status === 'setup') return <Setup />;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.surface } }}>
-      <Stack.Screen name="(tabs)" options={{ title: 'Snaptalk' }} />
+      <Stack.Screen name="(tabs)" options={{ title: 'Throngo' }} />
       <Stack.Screen name="post" options={{ presentation: 'modal', title: 'New post' }} />
       <Stack.Screen name="thread/[id]" options={{ title: 'Group' }} />
       <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
