@@ -1,0 +1,40 @@
+import { randomBytes } from 'node:crypto';
+
+const env = process.env;
+const list = (v?: string) => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+const num = (name: string, fallback: number) => {
+  if (!env[name]) return fallback;
+  const n = Number(env[name]);
+  if (!Number.isFinite(n) || n <= 0) throw new Error(`${name} must be a positive number`);
+  return n;
+};
+
+const production = env.NODE_ENV === 'production';
+if (production && !env.PIN_SECRET) throw new Error('PIN_SECRET is required in production');
+if (production && !env.DATABASE_URL) throw new Error('DATABASE_URL is required in production');
+
+export const config = {
+  production,
+  port: num('PORT', 4000),
+  databaseUrl: env.DATABASE_URL,
+  /** Where the built-in development database lives when DATABASE_URL is not set. */
+  dataDir: env.DATA_DIR ?? './data',
+  /** Posts with the same reason join one group when they are within this distance. */
+  groupRadiusMeters: num('GROUP_RADIUS_METERS', 500),
+  /** Posts and messages are deleted this long after they are sent. */
+  lifetimeHours: num('LIFETIME_HOURS', 24),
+  /** Reports keep a copy of the reported text for this long, so it can be reviewed. */
+  reportRetentionDays: num('REPORT_RETENTION_DAYS', 30),
+  googleClientIds: list(env.GOOGLE_CLIENT_IDS),
+  /** The app's bundle id, which is the audience of Sign in with Apple tokens. */
+  appleAudiences: list(env.APPLE_CLIENT_IDS),
+  /** Sign-in by typed name, for trying the app before Google is set up. Never on in production. */
+  devLogin: !production && env.DEV_LOGIN !== 'false',
+  pinSecret: env.PIN_SECRET ?? randomBytes(16).toString('hex'),
+  corsOrigins: list(env.CORS_ORIGINS),
+  trustProxy: env.TRUST_PROXY === 'true',
+  blockedWords: list(env.BLOCKED_WORDS),
+  /** The exported web app, served by this server when the folder exists. */
+  webDir: env.WEB_DIR ?? '../app/dist',
+};
+export type Config = typeof config;

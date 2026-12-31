@@ -1,0 +1,68 @@
+# Snaptalk
+
+Find the people who are in the same place for the same reason, and talk to them for a day. One code base for the browser, iPhone and Android.
+
+| Folder | What it is |
+| --- | --- |
+| `app/` | The app for web, iPhone and Android (Expo, React Native, TypeScript) |
+| `server/` | API, live chat and the 24-hour cleanup (Node.js, PostgreSQL) |
+
+## Try it on your computer
+
+You need Node.js 22.18 or newer. There is no database to install.
+
+```sh
+cd server && npm install && npm run dev      # first terminal
+cd app && npm install && npm run web         # second terminal
+```
+
+Open the address that Expo prints. Until Google is set up, sign in with a test name. To chat with yourself, open a second private window with another name. The test sign-in does not exist when `NODE_ENV=production`.
+
+## How it behaves
+
+- **Same reason:** case, punctuation and filler words at the start and end are ignored, so "I am in visa interview today" and "Visa interview" share a group. "Visa appointment" is a different group.
+- **Same place:** within 500 metres. Change it with `GROUP_RADIUS_METERS`.
+- **Search:** finds the exact words, in order, in the reason or the message.
+- **Pins:** others see a spot inside a square of about 220 metres. The exact position is never sent to them and is not stored with the post.
+- **24 hours:** expired messages are hidden at once and deleted from the database within a minute. Database backups made by your host may keep them longer, so set a short backup period.
+
+## Turn on Google sign-in
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), create a project and fill in the consent screen.
+2. Create a **Web** client. Add `http://localhost:8081` and your website address as authorised JavaScript origins.
+3. Create an **iOS** client with your bundle id, and an **Android** client with your package name and the SHA-1 of your signing key (`npx eas-cli@latest credentials` shows it).
+4. Put the web client id in `server/.env` as `GOOGLE_CLIENT_IDS` and in `app/.env` as `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Put the iOS client id in `app/.env` as `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. The Android client id is not written anywhere, but it must exist.
+
+## Put it online
+
+Any host that runs a Docker image and offers PostgreSQL works. Build the `Dockerfile` with the build arguments `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and `EXPO_PUBLIC_CONTACT_EMAIL`, then set the values from `server/.env.example`. The site needs HTTPS, because browsers only share a location with secure pages.
+
+Run one copy of the server. Live messages travel inside one process, so a second copy needs a shared channel such as PostgreSQL `LISTEN/NOTIFY` in `server/src/hub.ts`.
+
+## Build the phone apps
+
+The map and Google sign-in are native, so the app does not run in Expo Go.
+
+```sh
+cd app
+npx eas-cli@latest init                                   # once; put the project id in EAS_PROJECT_ID
+npx eas-cli@latest build --profile preview --platform android   # an APK to install directly
+npx eas-cli@latest build --profile production --platform all    # for the stores
+```
+
+Set the values of `app/.env` as EAS environment variables too, because `.env` is not uploaded. The stores need an Apple Developer account and a Google Play developer account.
+
+## Before the App Store
+
+- Set a contact address, and check reports often: `cd server && npm run moderate`. It can also ban an account.
+- Sign in with Apple is included, because Apple asks for a private alternative next to Google sign-in. Apple also asks apps to revoke its token when an account is deleted. That needs a key from your Apple Developer account and is **not built yet**.
+- The word filter in `server/src/text.ts` is short and in English. Add words in your users' languages with `BLOCKED_WORDS`.
+
+## Checks
+
+```sh
+cd server && npm test && npm run typecheck
+cd app && npm run typecheck
+```
+
+Map: [OpenFreeMap](https://openfreemap.org), with data from OpenMapTiles and OpenStreetMap.
