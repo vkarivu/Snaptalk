@@ -14,8 +14,8 @@ const locationReason =
 
 const config: ExpoConfig = {
   name: appName,
-  slug: 'snaptalk',
-  scheme: 'snaptalk',
+  slug: 'cotopic',
+  scheme: 'cotopic',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/icon.png',

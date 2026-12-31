@@ -1,4 +1,4 @@
-# Snaptalk
+# Cotopic
 
 The name people see is set in one place: `app/app-name.json`.
 
