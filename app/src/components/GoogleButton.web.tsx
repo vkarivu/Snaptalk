@@ -6,6 +6,13 @@ export const googleReady = !!googleWebClientId;
 let script: Promise<void> | undefined;
 const load = () =>
   (script ??= new Promise((resolve, reject) => {
+    if (window.location.protocol === 'http:') {
+      // Google asks for this when testing on http://localhost. On HTTPS the browser's default is right.
+      const meta = document.createElement('meta');
+      meta.name = 'referrer';
+      meta.content = 'no-referrer-when-downgrade';
+      document.head.append(meta);
+    }
     const el = document.createElement('script');
     el.src = 'https://accounts.google.com/gsi/client';
     el.async = true;
