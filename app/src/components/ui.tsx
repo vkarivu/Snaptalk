@@ -144,7 +144,7 @@ export function Sheet({ open, title, text, actions, onClose }: {
           {text && <T style={{ color: color.muted }}>{text}</T>}
           <View style={{ height: 8 }} />
           {actions.map((a) => (
-            <Pressable key={a.label} accessibilityRole="button" onPress={a.onPress} style={({ pressed }) => [s.sheetRow, pressed && { backgroundColor: color.wash }]}>
+            <Pressable key={a.label} accessibilityRole="button" accessibilityLabel={a.label} onPress={a.onPress} style={({ pressed }) => [s.sheetRow, pressed && { backgroundColor: color.wash }]}>
               {a.icon && <Icon name={a.icon} tint={a.danger ? color.danger : color.ink} />}
               <T kind="strong" style={a.danger && { color: color.danger }}>{a.label}</T>
             </Pressable>

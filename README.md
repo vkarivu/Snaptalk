@@ -65,6 +65,10 @@ npx eas-cli@latest build --profile production --platform all    # for the stores
 
 Set the values of `app/.env` as EAS environment variables too, because `.env` is not uploaded. The stores need an Apple Developer account and a Google Play developer account.
 
+### Try the iPhone app without a paid Apple account
+
+The GitHub workflow **iPhone test builds** makes two apps on a GitHub Mac and keeps them for 7 days. `Snaptalk-simulator` opens in the iPhone simulator. `Snaptalk-device` is unsigned, so sign it with your own Apple account before you install it. Both expect the server on `http://localhost:4000`.
+
 ## Before the App Store
 
 - Set a contact address, and check reports often: `cd server && npm run moderate`. It can also ban an account.
