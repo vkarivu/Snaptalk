@@ -1,5 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
 import { withEntitlementsPlist } from 'expo/config-plugins';
+import { name as appName } from './app-name.json';
 
 const appId = process.env.APP_ID ?? 'com.snaptalk.app';
 const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
@@ -9,12 +10,12 @@ const appleSignIn = process.env.APPLE_SIGN_IN !== 'false';
 const localServer = process.env.LOCAL_SERVER === 'true';
 const plainHttp = { NSExceptionAllowsInsecureHTTPLoads: true };
 const locationReason =
-  'Snaptalk uses your location to show who is nearby and to group your post with others in the same place. Other people only see an approximate pin.';
+  `${appName} uses your location to show who is nearby and to group your post with others in the same place. Other people only see an approximate pin.`;
 
 const config: ExpoConfig = {
-  name: 'Snaptalk',
-  slug: 'snaptalk',
-  scheme: 'snaptalk',
+  name: appName,
+  slug: 'cotopic',
+  scheme: 'cotopic',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
@@ -26,7 +27,7 @@ const config: ExpoConfig = {
     config: { usesNonExemptEncryption: false },
     ...(localServer && {
       infoPlist: {
-        NSLocalNetworkUsageDescription: 'This test version of Snaptalk connects to the Snaptalk server on your computer.',
+        NSLocalNetworkUsageDescription: `This test version of ${appName} connects to the ${appName} server on your computer.`,
         NSAppTransportSecurity: {
           NSAllowsArbitraryLoads: false,
           NSAllowsLocalNetworking: true, // names that end in .local
@@ -40,7 +41,7 @@ const config: ExpoConfig = {
     package: appId,
     adaptiveIcon: { backgroundColor: '#FFC629', foregroundImage: './assets/android-icon-foreground.png' },
   },
-  web: { bundler: 'metro', output: 'single', favicon: './assets/favicon.png', name: 'Snaptalk', themeColor: '#161B33' },
+  web: { bundler: 'metro', output: 'single', favicon: './assets/favicon.png', name: appName, themeColor: '#161B33' },
   plugins: [
     'expo-router',
     'expo-font',
@@ -57,7 +58,7 @@ const config: ExpoConfig = {
       motionUsagePermission: false,
       locationFullAccuracyPermission: false,
     }],
-    ['expo-image-picker', { photosPermission: 'Snaptalk uses your photos so you can choose a profile picture.', cameraPermission: false, microphonePermission: false }],
+    ['expo-image-picker', { photosPermission: `${appName} uses your photos so you can choose a profile picture.`, cameraPermission: false, microphonePermission: false }],
     // The native Google button needs the iOS client id, reversed, as a URL scheme.
     ...(iosClientId
       ? [['@react-native-google-signin/google-signin', { iosUrlScheme: iosClientId.split('.').reverse().join('.') }] as [string, any]]

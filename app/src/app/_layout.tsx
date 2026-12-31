@@ -1,12 +1,14 @@
 import { Figtree_500Medium, Figtree_700Bold, Figtree_800ExtraBold, useFonts } from '@expo-google-fonts/figtree';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Button, Center, T } from '@/components/ui';
+import { appName } from '@/lib/app-name';
 import { SessionProvider, useSession } from '@/lib/session';
 import { color } from '@/lib/theme';
+import { DeleteAccount, Rules } from '@/screens/Rules';
 import { Setup } from '@/screens/Setup';
 import { SignIn } from '@/screens/SignIn';
 
@@ -25,29 +27,37 @@ export default function Root() {
   );
 }
 
+/** Pages the app stores link to, so they open without signing in. */
+const PUBLIC: Record<string, typeof Rules> = { '/rules': Rules, '/delete-account': DeleteAccount };
+
 function Screens() {
   const { status, retry } = useSession();
+  const path = usePathname();
+  const [left, setLeft] = useState(false);
   useEffect(() => { if (status !== 'loading') SplashScreen.hide(); }, [status]);
   if (status === 'loading') return null;
   if (status === 'offline') {
     return (
       <Center>
-        <T kind="heading">Snaptalk cannot be reached</T>
+        <T kind="heading">{appName} cannot be reached</T>
         <T style={{ color: color.muted, textAlign: 'center' }}>Check your internet connection, then try again.</T>
         <Button label="Try again" onPress={retry} />
       </Center>
     );
   }
+  const Public = PUBLIC[path];
+  if (Public && !left && status !== 'in') return <Public onBack={() => setLeft(true)} />;
   // The address stays as it is, so a link to a group still opens it after signing in.
   if (status === 'out') return <SignIn />;
   if (status === 'setup') return <Setup />;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.surface } }}>
-      <Stack.Screen name="(tabs)" options={{ title: 'Snaptalk' }} />
+      <Stack.Screen name="(tabs)" options={{ title: appName }} />
       <Stack.Screen name="post" options={{ presentation: 'modal', title: 'New post' }} />
       <Stack.Screen name="thread/[id]" options={{ title: 'Group' }} />
       <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
       <Stack.Screen name="rules" options={{ title: 'Privacy and rules' }} />
+      <Stack.Screen name="delete-account" options={{ title: 'Delete your account' }} />
     </Stack>
   );
 }

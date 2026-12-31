@@ -18,4 +18,4 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 await app.listen({ port: config.port, host: '0.0.0.0' });
-console.log(`Snaptalk server on http://localhost:${config.port}${config.databaseUrl ? '' : ' (built-in development database)'}`);
+console.log(`Server on http://localhost:${config.port}${config.databaseUrl ? '' : ' (built-in development database)'}`);

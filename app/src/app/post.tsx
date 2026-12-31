@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Field, T, TopBar } from '@/components/ui';
+import { appName } from '@/lib/app-name';
 import { api, errorText } from '@/lib/api';
 import { people } from '@/lib/format';
 import { useSession } from '@/lib/session';
@@ -27,7 +28,7 @@ export default function Post() {
     setError('');
     try {
       const here = await locate();
-      if (!here) throw new Error('Snaptalk needs your location to post. Allow it in your settings, then try again.');
+      if (!here) throw new Error(`${appName} needs your location to post. Allow it in your settings, then try again.`);
       const r = await api<{ threadId: string }>('POST', '/posts', { reason: reason.trim(), body: body.trim(), ...here });
       router.replace({ pathname: '/thread/[id]', params: { id: r.threadId } });
     } catch (e) {

@@ -13,6 +13,9 @@ const production = env.NODE_ENV === 'production';
 if (production && !env.PIN_SECRET) throw new Error('PIN_SECRET is required in production');
 if (production && !env.DATABASE_URL) throw new Error('DATABASE_URL is required in production');
 
+const reviewCode = env.REVIEW_CODE ?? '';
+if (reviewCode && reviewCode.length < 20) throw new Error('REVIEW_CODE must have at least 20 characters');
+
 export const config = {
   production,
   port: num('PORT', 4000),
@@ -34,6 +37,10 @@ export const config = {
   appleAudiences: list(env.APPLE_CLIENT_IDS),
   /** Sign-in by typed name, for trying the app before Google is set up. Never on in production. */
   devLogin: !production && env.DEV_LOGIN !== 'false',
+  /** Lets app store reviewers into one fixed account, because they cannot pass Google's sign-in checks. Empty means off. */
+  reviewCode,
+  /** Shown on the rules page. The second name is the one that hosts set up earlier already have. */
+  contactEmail: env.CONTACT_EMAIL || env.EXPO_PUBLIC_CONTACT_EMAIL || null,
   pinSecret: env.PIN_SECRET ?? randomBytes(16).toString('hex'),
   corsOrigins: list(env.CORS_ORIGINS),
   trustProxy: env.TRUST_PROXY === 'true',
