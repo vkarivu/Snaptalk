@@ -54,23 +54,23 @@ jobs:
       - run: npm ci
       - run: npx expo prebuild --platform ios
       - run: >-
-          xcodebuild -workspace ios/Throngo.xcworkspace -scheme Throngo -configuration Release
+          xcodebuild -workspace ios/Snaptalk.xcworkspace -scheme Snaptalk -configuration Release
           -sdk ${{ matrix.sdk }} -destination 'generic/platform=${{ matrix.platform }}' -derivedDataPath build
           ARCHS=arm64 ${{ matrix.signing }} -quiet build
       - name: Check what was built
         run: |
-          app=build/Build/Products/Release-${{ matrix.sdk }}/Throngo.app
-          lipo -archs "$app/Throngo"
-          xcrun vtool -show-build "$app/Throngo" | grep -E 'platform|minos'
+          app=build/Build/Products/Release-${{ matrix.sdk }}/Snaptalk.app
+          lipo -archs "$app/Snaptalk"
+          xcrun vtool -show-build "$app/Snaptalk" | grep -E 'platform|minos'
           test -s "$app/main.jsbundle"
           grep -c "$EXPO_PUBLIC_API_URL" "$app/main.jsbundle"
           grep -c "$EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID" "$app/main.jsbundle"
           # Google returns to the app through its client id, reversed, as a URL scheme.
           plutil -extract CFBundleURLTypes json -o - "$app/Info.plist" | grep "com.googleusercontent.apps.${EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID%%.*}"
           plutil -extract NSAppTransportSecurity json -o - "$app/Info.plist"; echo
-          ditto -c -k --keepParent "$app" Throngo-${{ matrix.name }}.zip
+          ditto -c -k --keepParent "$app" Snaptalk-${{ matrix.name }}.zip
       - uses: actions/upload-artifact@v7
         with:
-          name: Throngo-${{ matrix.name }}
-          path: app/Throngo-${{ matrix.name }}.zip
+          name: Snaptalk-${{ matrix.name }}
+          path: app/Snaptalk-${{ matrix.name }}.zip
           retention-days: 7
