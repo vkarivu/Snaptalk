@@ -1,5 +1,6 @@
-# Builds the iPhone app for the simulator on a GitHub Mac, for computers whose Xcode is too old. No Apple account needed.
-name: iPhone simulator build
+# Builds the iPhone app on a GitHub Mac, for computers whose Xcode is too old. No Apple account needed.
+# "simulator" runs as it is. "device" is unsigned: sign it with your own Apple account before installing it on an iPhone.
+name: iPhone test builds
 on:
   workflow_dispatch:
   push:
@@ -8,6 +9,25 @@ permissions:
   contents: read
 jobs:
   build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Signed for the simulator only ("-"). Without any signature the app cannot use the keychain, where it keeps the sign-in.
+          - name: simulator
+            sdk: iphonesimulator
+            platform: iOS Simulator
+            signing: CODE_SIGN_IDENTITY=-
+            apple_sign_in: 'true'
+            local_server: 'false'
+          # A free Apple account cannot sign the Sign in with Apple permission.
+          - name: device
+            sdk: iphoneos
+            platform: iOS
+            signing: CODE_SIGNING_ALLOWED=NO
+            apple_sign_in: 'false'
+            local_server: 'true'
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
@@ -15,6 +35,8 @@ jobs:
         working-directory: app
     env:
       EXPO_PUBLIC_API_URL: http://localhost:4000
+      APPLE_SIGN_IN: ${{ matrix.apple_sign_in }}
+      LOCAL_SERVER: ${{ matrix.local_server }}
       LANG: en_US.UTF-8
     steps:
       - uses: actions/checkout@v7
@@ -25,28 +47,27 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - name: Use the newest Xcode (Expo SDK 58 needs 26.4 or newer)
         run: |
-          ls -d /Applications/Xcode*.app
           newest=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|_rc' | sort -V | tail -1)
           sudo xcode-select -s "$newest"
           xcodebuild -version
       - run: npm ci
       - run: npx expo prebuild --platform ios
-      # Signed for this simulator only ("-"). Without any signature the app cannot use the keychain, where it keeps the sign-in.
       - run: >-
           xcodebuild -workspace ios/Snaptalk.xcworkspace -scheme Snaptalk -configuration Release
-          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build
-          ARCHS=arm64 CODE_SIGN_IDENTITY=- -quiet build
+          -sdk ${{ matrix.sdk }} -destination 'generic/platform=${{ matrix.platform }}' -derivedDataPath build
+          ARCHS=arm64 ${{ matrix.signing }} -quiet build
       - name: Check what was built
         run: |
-          app=build/Build/Products/Release-iphonesimulator/Snaptalk.app
+          app=build/Build/Products/Release-${{ matrix.sdk }}/Snaptalk.app
           lipo -archs "$app/Snaptalk"
-          plutil -extract MinimumOSVersion raw "$app/Info.plist"
+          xcrun vtool -show-build "$app/Snaptalk" | grep -E 'platform|minos'
           test -s "$app/main.jsbundle"
           grep -c 'localhost:4000' "$app/main.jsbundle"
-          codesign -dv "$app"
-          ditto -c -k --keepParent "$app" Snaptalk-simulator.zip
+          plutil -extract NSAppTransportSecurity json -o - "$app/Info.plist"; echo
+          plutil -extract NSLocalNetworkUsageDescription raw "$app/Info.plist" || true
+          ditto -c -k --keepParent "$app" Snaptalk-${{ matrix.name }}.zip
       - uses: actions/upload-artifact@v7
         with:
-          name: Snaptalk-simulator
-          path: app/Snaptalk-simulator.zip
+          name: Snaptalk-${{ matrix.name }}
+          path: app/Snaptalk-${{ matrix.name }}.zip
           retention-days: 7

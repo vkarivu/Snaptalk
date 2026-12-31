@@ -5,6 +5,9 @@ const appId = process.env.APP_ID ?? 'com.snaptalk.app';
 const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 // A free Apple account cannot sign an app that has Sign in with Apple. Set APPLE_SIGN_IN=false for such a test build.
 const appleSignIn = process.env.APPLE_SIGN_IN !== 'false';
+// Lets a test iPhone reach a server on a computer in the same Wi-Fi over plain http. Never set this for a store build.
+const localServer = process.env.LOCAL_SERVER === 'true';
+const plainHttp = { NSExceptionAllowsInsecureHTTPLoads: true };
 const locationReason =
   'Snaptalk uses your location to show who is nearby and to group your post with others in the same place. Other people only see an approximate pin.';
 
@@ -21,6 +24,17 @@ const config: ExpoConfig = {
     bundleIdentifier: appId,
     usesAppleSignIn: appleSignIn,
     config: { usesNonExemptEncryption: false },
+    ...(localServer && {
+      infoPlist: {
+        NSLocalNetworkUsageDescription: 'This test version of Snaptalk connects to the Snaptalk server on your computer.',
+        NSAppTransportSecurity: {
+          NSAllowsArbitraryLoads: false,
+          NSAllowsLocalNetworking: true, // names that end in .local
+          // iOS 17 and newer also want each private address range by name.
+          NSExceptionDomains: { '10.0.0.0/8': plainHttp, '172.16.0.0/12': plainHttp, '192.168.0.0/16': plainHttp },
+        },
+      },
+    }),
   },
   android: {
     package: appId,
