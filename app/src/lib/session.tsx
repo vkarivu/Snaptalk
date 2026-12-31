@@ -15,10 +15,14 @@ interface Session {
   place: Place | null;
   placeState: PlaceState;
   unread: number;
+  /** Why the person was signed out, shown on the sign-in screen. */
+  notice: string;
   retry(): void;
   signedIn(result: { token: string; user: Me }): Promise<void>;
   setMe(me: Me): void;
   signOut(): Promise<void>;
+  /** The server deleted this account, because the person is too young. */
+  refused(why: string): Promise<void>;
   /** Asks for permission if needed and returns the current position, or null. */
   locate(): Promise<Place | null>;
   refreshUnread(): void;
@@ -33,6 +37,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [place, setPlace] = useState<Place | null>(null);
   const [placeState, setPlaceState] = useState<PlaceState>('unknown');
   const [unread, setUnread] = useState(0);
+  const [notice, setNotice] = useState('');
   const watcher = useRef<Location.LocationSubscription | null>(null);
 
   const setMe = useCallback((u: Me) => {
@@ -121,8 +126,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [status, locate, refreshUnread]);
 
   const value = useMemo<Session>(() => ({
-    status, me, config, place, placeState, unread, retry: boot, setMe, locate, refreshUnread,
+    status, me, config, place, placeState, unread, notice, retry: boot, setMe, locate, refreshUnread,
     async signedIn({ token, user }) {
+      setNotice('');
       setToken(token);
       await saveToken(token);
       setMe(user);
@@ -131,6 +137,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await api('POST', '/auth/sign-out').catch(() => {});
       await clear();
     },
-  }), [status, me, config, place, placeState, unread, boot, setMe, locate, refreshUnread, clear]);
+    async refused(why) {
+      setNotice(why);
+      await clear();
+    },
+  }), [status, me, config, place, placeState, unread, notice, boot, setMe, locate, refreshUnread, clear]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

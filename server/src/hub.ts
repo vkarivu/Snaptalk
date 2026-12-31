@@ -36,7 +36,7 @@ export class Hub {
         if (greeting || typeof m?.token !== 'string') return;
         greeting = true;
         const user = await userForToken(this.db, m.token).catch(() => null);
-        if (!user) return socket.close(4401, 'sign in first');
+        if (!user?.adult) return socket.close(4401, 'sign in first');
         if (socket.readyState !== socket.OPEN) return;
         client = { socket, userId: user.id, token: m.token, threadId: null, alive: true };
         this.clients.add(client);
