@@ -83,7 +83,7 @@ Set the values of `app/.env` as EAS environment variables too, because `.env` is
 
 ### Try the iPhone app without a paid Apple account
 
-The GitHub workflow **iPhone test builds** makes two apps on a GitHub Mac and keeps them for 7 days. `Snaptalk-simulator` opens in the iPhone simulator. `Snaptalk-device` is unsigned, so sign it with your own Apple account before you install it. Both expect the server on `http://localhost:4000`.
+The GitHub workflow **iPhone test builds** makes two apps on a GitHub Mac and keeps them for 7 days. `Snaptalk-simulator` opens in the iPhone simulator. `Snaptalk-device` is unsigned, so sign it with your own Apple account before you install it. The simulator app expects the server on `http://localhost:4000`. The device app uses the live site.
 
 ## Before the App Store
 

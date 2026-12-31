@@ -20,23 +20,24 @@ jobs:
             platform: iOS Simulator
             signing: CODE_SIGN_IDENTITY=-
             apple_sign_in: 'true'
-            local_server: 'false'
+            server: http://localhost:4000
           # A free Apple account cannot sign the Sign in with Apple permission.
           - name: device
             sdk: iphoneos
             platform: iOS
             signing: CODE_SIGNING_ALLOWED=NO
             apple_sign_in: 'false'
-            local_server: 'true'
+            server: https://snaptalk-0vk1.onrender.com
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
       run:
         working-directory: app
     env:
-      EXPO_PUBLIC_API_URL: http://localhost:4000
+      EXPO_PUBLIC_API_URL: ${{ matrix.server }}
+      # Public by design, like the web client id. Google ties it to the bundle id com.snaptalk.app.
+      EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: 823040372763-js6mcuj76aqmd1qk7amiek54t1v0j7t0.apps.googleusercontent.com
       APPLE_SIGN_IN: ${{ matrix.apple_sign_in }}
-      LOCAL_SERVER: ${{ matrix.local_server }}
       LANG: en_US.UTF-8
     steps:
       - uses: actions/checkout@v7
@@ -62,9 +63,11 @@ jobs:
           lipo -archs "$app/Snaptalk"
           xcrun vtool -show-build "$app/Snaptalk" | grep -E 'platform|minos'
           test -s "$app/main.jsbundle"
-          grep -c 'localhost:4000' "$app/main.jsbundle"
+          grep -c "$EXPO_PUBLIC_API_URL" "$app/main.jsbundle"
+          grep -c "$EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID" "$app/main.jsbundle"
+          # Google returns to the app through its client id, reversed, as a URL scheme.
+          plutil -extract CFBundleURLTypes json -o - "$app/Info.plist" | grep "com.googleusercontent.apps.${EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID%%.*}"
           plutil -extract NSAppTransportSecurity json -o - "$app/Info.plist"; echo
-          plutil -extract NSLocalNetworkUsageDescription raw "$app/Info.plist" || true
           ditto -c -k --keepParent "$app" Snaptalk-${{ matrix.name }}.zip
       - uses: actions/upload-artifact@v7
         with:
