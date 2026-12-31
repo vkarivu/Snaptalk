@@ -2,20 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { color, font } from '@/lib/theme';
 
-/** Examples of what people post: specific, so it is clear who would join. Short enough for one line on a small phone. */
+/** Examples of what people post. No company, team or artist names: app stores can read those as a partnership.
+ * Specific, so it is clear who would join. Short enough for one line on a small phone. */
 const HINTS = [
-  'Amazon SDE interview today, virtual',
+  'Coding job interview, in the lobby',
   'H1B visa interview, 10 AM slot',
-  'UA 482 to Chicago delayed 2 hours',
-  'Coldplay concert, Gate C queue',
+  'Flight to Chicago delayed 2 hours',
+  'Concert tonight, Gate C queue',
   'CS 101 first day, Room 204',
-  'Google onsite interview, lunch break',
+  'Jury duty, waiting in Room 3',
   'DMV road test at 11:30',
-  'Lakers vs Warriors, Section 112',
-  'AWS re:Invent keynote, Hall B',
-  'Caltrain 507 stuck at Palo Alto',
-  'Costco gas line, 20 min wait',
-  'iPhone launch line, Apple Store',
+  'Basketball game, Section 112',
+  'Tech conference keynote, Hall B',
+  'Train 507 stuck before the station',
+  'Gas line, 20 min wait',
+  'Phone launch line, second block',
 ];
 const HOLD = 2600;
 const FADE = 350;

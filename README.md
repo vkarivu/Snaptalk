@@ -64,7 +64,7 @@ The free plan has no shell, so handle reports from your computer:
 
 ## Put it online somewhere else
 
-Any host that runs a Docker image and offers PostgreSQL works. Build the `Dockerfile` with the build argument `EXPO_PUBLIC_CONTACT_EMAIL`, then set the values from `server/.env.example`. The site needs HTTPS, because browsers only share a location with secure pages.
+Any host that runs a Docker image and offers PostgreSQL works. Build the `Dockerfile`, then set the values from `server/.env.example`. The site needs HTTPS, because browsers only share a location with secure pages.
 
 Run one copy of the server. Live messages travel inside one process, so a second copy needs a shared channel such as PostgreSQL `LISTEN/NOTIFY` in `server/src/hub.ts`.
 
@@ -87,9 +87,12 @@ The GitHub workflow **iPhone test builds** makes two apps on a GitHub Mac and ke
 
 ## Before the App Store
 
-- Set a contact address, and check reports often: `cd server && npm run moderate`. It can also ban an account.
+- Set a contact address (`CONTACT_EMAIL`, or `EXPO_PUBLIC_CONTACT_EMAIL` on the existing Render service). The server sends it to every app, so the phone apps need no new build. Check reports often: `cd server && npm run moderate`. It can also ban an account.
 - Sign in with Apple is included, because Apple asks for a private alternative next to Google sign-in. Apple also asks apps to revoke its token when an account is deleted. That needs a key from your Apple Developer account and is **not built yet**.
-- The word filter in `server/src/text.ts` is short and in English. Add words in your users' languages with `BLOCKED_WORDS`.
+- The word filter in `server/src/text.ts` is in English and only reads text, not pictures. Add words in your users' languages with `BLOCKED_WORDS`.
+
+- The stores ask for web addresses. These open without signing in: `/rules` (privacy policy and child safety rules) and `/delete-account`.
+- Reviewers cannot pass Google's sign-in checks. Set `REVIEW_CODE` on the server to a random text of at least 20 characters and give it to them. A small "App store reviewer" link then appears under the sign-in buttons and opens one fixed account. Remove the value after the review.
 
 ## Checks
 

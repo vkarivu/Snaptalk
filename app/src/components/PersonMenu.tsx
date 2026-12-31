@@ -5,7 +5,7 @@ import { Sheet, type SheetAction } from './ui';
 
 const REASONS = [
   ['spam', 'Spam or a scam'], ['harassment', 'Harassment or hate'], ['sexual', 'Sexual content'],
-  ['danger', 'Someone is in danger'], ['other', 'Something else'],
+  ['child', 'Harm to a child'], ['danger', 'Someone is in danger'], ['other', 'Something else'],
 ] as const;
 
 /** Chat, report and block for one person, and for one message when it was opened from it. */

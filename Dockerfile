@@ -6,7 +6,6 @@ COPY app/scripts ./scripts
 RUN npm ci --no-audit --no-fund
 COPY app ./
 ARG EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
-ARG EXPO_PUBLIC_CONTACT_EMAIL
 RUN npm run build:web
 
 FROM node:22-slim

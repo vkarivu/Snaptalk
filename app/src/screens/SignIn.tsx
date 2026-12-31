@@ -17,6 +17,8 @@ export function SignIn() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [rules, setRules] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  const [code, setCode] = useState('');
   const enter = async (path: string, body: object, fallbackName = '') => {
     setError('');
     setBusy(true);
@@ -52,6 +54,15 @@ export function SignIn() {
               <Button label="Enter as test user" busy={busy} disabled={!name.trim()} onPress={() => enter('/auth/dev', { name })} />
             </View>
           )}
+          {config?.review && (reviewing ? (
+            <View style={s.dev}>
+              <Field label="Review code" value={code} onChangeText={setCode} maxLength={200} secureTextEntry autoCapitalize="none" autoCorrect={false}
+                hint="Only for app store reviewers." onSubmitEditing={() => code && enter('/auth/review', { code })} />
+              <Button label="Sign in as reviewer" busy={busy} disabled={!code} onPress={() => enter('/auth/review', { code })} />
+            </View>
+          ) : (
+            <T kind="small" accessibilityRole="button" onPress={() => setReviewing(true)} style={{ textAlign: 'center', textDecorationLine: 'underline' }}>App store reviewer</T>
+          ))}
           {!google && !config?.devLogin && <T kind="error">Google sign-in is not set up on this server yet.</T>}
           {!!error && <T kind="error" accessibilityLiveRegion="polite">{error}</T>}
           <T kind="small" style={{ textAlign: 'center' }}>

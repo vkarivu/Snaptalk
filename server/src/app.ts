@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import cors from '@fastify/cors';
@@ -138,6 +139,8 @@ export async function buildApp(db: Db, config: Config) {
     google: config.googleClientIds.length > 0,
     apple: config.appleAudiences.length > 0,
     devLogin: config.devLogin,
+    review: !!config.reviewCode,
+    contactEmail: config.contactEmail,
     groupRadiusMeters: config.groupRadiusMeters,
     lifetimeHours: config.lifetimeHours,
   }));
@@ -156,6 +159,14 @@ export async function buildApp(db: Db, config: Config) {
     if (!config.appleAudiences.length) throw new HttpError(503, 'Apple sign-in is not set up yet.');
     return finishSignIn(await verified(verifyApple(req.body.idToken, config)));
   });
+  if (config.reviewCode) {
+    const expected = Buffer.from(sha256(config.reviewCode));
+    const limit = { rateLimit: { ...authLimit.rateLimit, max: 5 } };
+    app.post<{ Body: { code: string } }>('/api/auth/review', { schema: { body: object({ code: text(200) }) }, config: limit }, async (req) => {
+      if (!timingSafeEqual(Buffer.from(sha256(req.body.code)), expected)) throw new HttpError(401, 'That code is not right.');
+      return finishSignIn({ provider: 'google', sub: 'review:1', name: 'App Reviewer' });
+    });
+  }
   if (config.devLogin) {
     app.post<{ Body: { name: string } }>('/api/auth/dev', { schema: { body: object({ name: text(50) }) } }, async (req) =>
       finishSignIn({ provider: 'google', sub: `dev:${normalize(req.body.name)}`, name: req.body.name.trim() }),
@@ -534,7 +545,7 @@ export async function buildApp(db: Db, config: Config) {
       return reply.code(204).send();
     });
     const reportBody = object(
-      { userId: uuid, messageId: { type: 'string', pattern: '^[0-9]{1,18}$' }, reason: { enum: ['spam', 'harassment', 'sexual', 'danger', 'other'] } },
+      { userId: uuid, messageId: { type: 'string', pattern: '^[0-9]{1,18}$' }, reason: { enum: ['spam', 'harassment', 'sexual', 'child', 'danger', 'other'] } },
       ['messageId'],
     );
     api.post<{ Body: { userId: string; messageId?: string; reason: string } }>(

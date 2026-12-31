@@ -30,9 +30,27 @@ export function reasonKey(s: string): string {
 export const searchText = (reason: string, body: string) =>
   ` ${normalize(reason)} | ${normalize(body)} `;
 
-const DEFAULT_BLOCKED = ['kill yourself', 'kys', 'nigger', 'faggot', 'rape you', 'child porn', 'send nudes'];
+/** Whole words or phrases. Kept to those that are hardly ever innocent, so normal messages are not refused. */
+const DEFAULT_BLOCKED = [
+  // Slurs
+  'nigger', 'niggers', 'nigga', 'niggas', 'faggot', 'faggots', 'fag', 'fags', 'kike', 'kikes', 'spic', 'spics', 'chink', 'chinks',
+  'gook', 'gooks', 'wetback', 'wetbacks', 'beaner', 'beaners', 'raghead', 'ragheads', 'towelhead', 'towelheads', 'tranny', 'trannies',
+  // Hate
+  'heil hitler', 'sieg heil', 'white power', 'gas the jews',
+  // Threats and self-harm
+  'kill yourself', 'kill urself', 'kys', 'hang yourself', 'slit your wrists', 'i will kill you', 'ill kill you', 'im going to kill you',
+  'im gonna kill you', 'i will shoot you', 'ill shoot you', 'rape you', 'rape her', 'rape him', 'shoot up the school',
+  // Sexual content and children
+  'child porn', 'child pornography', 'kiddie porn', 'child sex', 'underage sex', 'underage nudes', 'sex with minors',
+  'send nudes', 'send me nudes', 'send noods', 'selling nudes', 'nudes for sale', 'dick pic', 'dick pics', 'suck my dick',
+  // Drugs for sale
+  'cocaine for sale', 'selling cocaine', 'fentanyl for sale', 'selling fentanyl', 'meth for sale', 'selling meth',
+];
+const LOOKALIKE: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's', '!': 'i' };
 
 export function isObjectionable(text: string, extra: string[]): boolean {
-  const t = ` ${normalize(text)} `;
-  return [...DEFAULT_BLOCKED, ...extra].some((w) => t.includes(` ${normalize(w)} `));
+  // Read twice: as written, and with digits and signs that stand in for letters turned back.
+  const plain = text.normalize('NFKC');
+  const forms = [plain, plain.replace(/[013457@$!]/g, (c) => LOOKALIKE[c]!)].map((t) => ` ${normalize(t)} `);
+  return [...DEFAULT_BLOCKED, ...extra].map(normalize).some((w) => w && forms.some((t) => t.includes(` ${w} `)));
 }

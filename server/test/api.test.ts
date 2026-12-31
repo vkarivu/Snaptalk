@@ -5,8 +5,9 @@ import { buildApp } from '../src/app.ts';
 import { config } from '../src/config.ts';
 import { openDb, type Db } from '../src/db.ts';
 import { approximatePin, cellCenter, distanceMeters } from '../src/geo.ts';
-import { reasonKey } from '../src/text.ts';
+import { isObjectionable, reasonKey } from '../src/text.ts';
 
+const REVIEW = 'review-code-for-tests-only';
 let db: Db;
 let built: Awaited<ReturnType<typeof buildApp>>;
 let base: string;
@@ -17,7 +18,7 @@ const box = { south: 12.9, north: 13.2, west: 80.1, east: 80.4 };
 before(async () => {
   // TEST_DATABASE_URL must point at an empty database made for this test.
   db = await openDb(process.env.TEST_DATABASE_URL, 'memory://');
-  built = await buildApp(db, { ...config, devLogin: true, googleClientIds: [], webDir: '/nonexistent' });
+  built = await buildApp(db, { ...config, devLogin: true, googleClientIds: [], reviewCode: REVIEW, contactEmail: 'hello@example.com', webDir: '/nonexistent' });
   base = await built.app.listen({ port: 0, host: '127.0.0.1' });
 });
 after(async () => {
@@ -225,4 +226,33 @@ test('bad input and missing sign-in are refused', async () => {
   assert.equal((await call(a, 'PUT', '/me/avatar', { image: Buffer.from('<svg/>').toString('base64') })).status, 400);
   const { body } = await call(null, 'POST', '/auth/dev', { name: 'Unfinished' });
   assert.equal((await call({ id: '', name: '', token: body.token }, 'POST', '/posts', { reason: 'ok', ...HERE })).status, 403);
+});
+
+test('the filter refuses abuse, also with digits for letters, and leaves normal messages alone', () => {
+  for (const t of ['Kill yourself!', 'k1ll y0urself', 'send me nud3s', 'F4GGOT']) assert.ok(isObjectionable(t, []), t);
+  for (const t of ['CS 101 first day, Room 204', 'Flight 1337 is late, this is killing me', 'Pick up at 5:30, $5!', 'Spicy food near Gate 14'])
+    assert.ok(!isObjectionable(t, []), t);
+  assert.ok(isObjectionable('buy BadCoin now', ['badcoin']));
+  assert.ok(!isObjectionable('hello there', ['!!!']));
+});
+
+test('a reviewer needs the right code and always gets the same account', async () => {
+  const { body: shown } = await call(null, 'GET', '/config');
+  assert.equal(shown.review, true);
+  assert.equal(shown.contactEmail, 'hello@example.com');
+  assert.ok(!JSON.stringify(shown).includes(REVIEW));
+  assert.equal((await call(null, 'POST', '/auth/review', { code: REVIEW + 'x' })).status, 401);
+  const a = await call(null, 'POST', '/auth/review', { code: REVIEW });
+  const b = await call(null, 'POST', '/auth/review', { code: REVIEW });
+  assert.equal(a.status, 200);
+  assert.equal(a.body.user.id, b.body.user.id);
+  for (let i = 0; i < 2; i++) await call(null, 'POST', '/auth/review', { code: 'guess' });
+  assert.equal((await call(null, 'POST', '/auth/review', { code: 'guess' })).status, 429);
+});
+
+test('without a code there is no reviewer sign-in', async () => {
+  const { app } = await buildApp(db, { ...config, reviewCode: '', webDir: '/nonexistent' });
+  const r = await app.inject({ method: 'POST', url: '/api/auth/review', payload: { code: 'anything' } });
+  assert.equal(r.statusCode, 404);
+  await app.close();
 });
