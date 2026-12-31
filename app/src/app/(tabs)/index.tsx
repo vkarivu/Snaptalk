@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapView } from '@/components/Map';
 import type { MapProps, Pin } from '@/components/map-types';
 import { PersonMenu } from '@/components/PersonMenu';
+import { SearchHint } from '@/components/SearchHint';
 import { Avatar, Button, Icon, IconButton, T, useLeft } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { cluster } from '@/lib/cluster';
@@ -130,8 +131,11 @@ export default function Nearby() {
   const searchBox = (
     <View style={[s.search, typing && { borderColor: color.ink }]}>
       <Icon name="search" size={20} tint={color.muted} />
-      <TextInput value={query} onChangeText={(t) => { setQuery(t); setChosen(null); }} maxLength={80} placeholder="Search a reason, like visa interview"
-        placeholderTextColor={color.muted} accessibilityLabel="Search messages" returnKeyType="search" style={s.searchInput} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} />
+      <View style={s.searchField}>
+        {!query && <SearchHint />}
+        <TextInput value={query} onChangeText={(t) => { setQuery(t); setChosen(null); }} maxLength={80}
+          accessibilityLabel="Search messages" returnKeyType="search" style={s.searchInput} onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} />
+      </View>
       {!!query && <IconButton name="close" label="Clear search" onPress={() => setQuery('')} style={{ width: 32, height: 32 }} />}
     </View>
   );
@@ -236,7 +240,8 @@ export default function Nearby() {
 const s = StyleSheet.create({
   side: { width: 400, borderRightWidth: 1, borderRightColor: color.line },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: color.wash, borderRadius: 14, paddingHorizontal: 14, height: 48, borderWidth: 1.5, borderColor: 'transparent' },
-  searchInput: { flex: 1, minWidth: 0, height: 44, outlineStyle: 'none' as 'solid', fontFamily: font.body, fontSize: 16, color: color.ink },
+  searchField: { flex: 1, minWidth: 0, justifyContent: 'center' },
+  searchInput: { width: '100%', height: 44, padding: 0, outlineStyle: 'none' as 'solid', fontFamily: font.body, fontSize: 16, color: color.ink },
   switch: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 20, borderBottomWidth: 1, borderBottomColor: color.line },
   tab: { minHeight: 56, justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: color.accent },
