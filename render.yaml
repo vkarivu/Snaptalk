@@ -5,7 +5,7 @@ services:
     name: snaptalk
     runtime: docker
     plan: 0.5c-512mb
-    region: singapore # cannot be changed later, and must match the database
+    region: oregon # cannot be changed later, and must match the database
     numInstances: 1 # live chat travels inside one process, see README.md
     healthCheckPath: /api/health
     autoDeployTrigger: "off" # new code goes live only when you press Manual Deploy
@@ -24,7 +24,7 @@ services:
 databases:
   - name: snaptalk-db
     plan: 0.1c-256mb
-    region: singapore
+    region: oregon
     postgresMajorVersion: "18"
     diskSizeGB: 5
     ipAllowList: [] # only the server can reach the database
