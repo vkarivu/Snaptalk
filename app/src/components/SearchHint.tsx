@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import { color, font } from '@/lib/theme';
 
-/** Examples of what people post. Short enough for one line on a small phone. */
+/** Examples of what people post: specific, so it is clear who would join. Short enough for one line on a small phone. */
 const HINTS = [
-  'Waiting for my visa interview',
-  'Flight delayed, who else?',
-  'In the concert queue',
-  'First day at college',
-  'Hospital waiting room',
-  'Watching the match tonight',
-  'Stuck in traffic here',
-  'Job interview at 3',
-  'Train is late again',
-  'Here for the conference',
-  'Morning run in the park',
-  'Food festival today',
+  'Amazon SDE interview today, virtual',
+  'H1B visa interview, 10 AM slot',
+  'UA 482 to Chicago delayed 2 hours',
+  'Coldplay concert, Gate C queue',
+  'CS 101 first day, Room 204',
+  'Google onsite interview, lunch break',
+  'DMV road test at 11:30',
+  'Lakers vs Warriors, Section 112',
+  'AWS re:Invent keynote, Hall B',
+  'Caltrain 507 stuck at Palo Alto',
+  'Costco gas line, 20 min wait',
+  'iPhone launch line, Apple Store',
 ];
 const HOLD = 2600;
 const FADE = 350;
@@ -24,6 +24,7 @@ const FADE = 350;
 export function SearchHint() {
   const [index, setIndex] = useState(() => Math.floor(Math.random() * HINTS.length));
   const [still, setStill] = useState(false);
+  const small = useWindowDimensions().width < 360;
   const opacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -45,7 +46,7 @@ export function SearchHint() {
 
   // Hidden from screen readers, because the search box already has a fixed label.
   return (
-    <Animated.Text aria-hidden numberOfLines={1} style={[s.hint, { opacity }]}>{HINTS[index]}</Animated.Text>
+    <Animated.Text aria-hidden numberOfLines={1} style={[s.hint, small && { fontSize: 14 }, { opacity }]}>{HINTS[index]}</Animated.Text>
   );
 }
 const s = StyleSheet.create({
