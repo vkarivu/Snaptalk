@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapView } from '@/components/Map';
 import type { MapProps, Pin } from '@/components/map-types';
@@ -34,6 +34,19 @@ export default function Nearby() {
   const [error, setError] = useState('');
   const [typing, setTyping] = useState(false);
   const list = useRef<FlatList>(null);
+  // The map keeps its full height behind the keyboard. A smaller map would show, and so search, a smaller area.
+  const [keyboard, setKeyboard] = useState(false);
+  const [mapHeight, setMapHeight] = useState(0);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const subs = [
+      Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboard(true)),
+      Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(false)),
+    ];
+    return () => subs.forEach((x) => x.remove());
+  }, []);
+  // A new search starts with the nearest results, even when the list was scrolled down.
+  useEffect(() => { list.current?.scrollToOffset({ offset: 0, animated: false }); }, [query]);
   const run = useRef(0);
   const start = useRef(place ? { ...place, zoom: NEAR_ZOOM } : { lat: 20, lng: 20, zoom: 1.2 }).current;
 
@@ -154,7 +167,7 @@ export default function Nearby() {
   );
   const results = (
     <FlatList
-      ref={list} data={rows as any[]} keyExtractor={(x) => x.postId ?? x.id} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}
+      ref={list} data={rows as any[]} keyExtractor={(x) => x.postId ?? x.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flex: 1 }}
       contentContainerStyle={{ paddingBottom: 16, flexGrow: 1 }}
       ListHeaderComponent={error ? <T kind="error" style={{ padding: 16 }}>{error}</T> : undefined}
       ListEmptyComponent={found && !error ? (
@@ -201,8 +214,10 @@ export default function Nearby() {
     />
   );
   const map = (
-    <View style={{ flex: 1, overflow: 'hidden' }}>
-      <MapView start={start} target={target} pins={pins} me={place} onMove={(bounds, z) => setView({ bounds, zoom: z })} onPin={onPin} />
+    <View style={{ flex: keyboard && !wide ? 0.5 : 1, overflow: 'hidden' }} onLayout={(e) => { if (!keyboard) setMapHeight(e.nativeEvent.layout.height); }}>
+      <View style={keyboard && !wide ? { height: mapHeight } : { flex: 1 }}>
+        <MapView start={start} target={target} pins={pins} me={place} top={wide ? 0 : top} onMove={(bounds, z) => setView({ bounds, zoom: z })} onPin={onPin} />
+      </View>
       <IconButton name="locate" label="Go to where I am" onPress={goHome} style={s.locate} />
     </View>
   );
@@ -216,7 +231,7 @@ export default function Nearby() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.surface, flexDirection: wide ? 'row' : 'column' }}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={{ flex: 1, backgroundColor: color.surface, flexDirection: wide ? 'row' : 'column' }}>
       {wide ? (
         <>
           <View style={s.side}>
@@ -227,19 +242,20 @@ export default function Nearby() {
         </>
       ) : (
         <>
-          <View style={{ padding: 12, paddingTop: top + 8 }}>{searchBox}</View>
-          {permission}
           {map}
+          {permission}
           <View style={{ flex: 1.1 }}>{switcher}{results}</View>
+          <View style={s.bottomSearch}>{searchBox}</View>
         </>
       )}
       <PersonMenu user={menu} onChat={openChat} onBlocked={search} onClose={() => setMenu(null)} />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 const s = StyleSheet.create({
   side: { width: 400, borderRightWidth: 1, borderRightColor: color.line },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: color.wash, borderRadius: 14, paddingHorizontal: 14, height: 48, borderWidth: 1.5, borderColor: 'transparent' },
+  bottomSearch: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 14, borderTopWidth: 1, borderTopColor: color.line },
   searchField: { flex: 1, minWidth: 0, justifyContent: 'center' },
   searchInput: { width: '100%', height: 44, padding: 0, outlineStyle: 'none' as 'solid', fontFamily: font.body, fontSize: 16, color: color.ink },
   switch: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 20, borderBottomWidth: 1, borderBottomColor: color.line },

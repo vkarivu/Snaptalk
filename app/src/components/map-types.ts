@@ -8,6 +8,8 @@ export interface MapProps {
   target: { lat: number; lng: number; zoom: number } | null;
   pins: Pin[];
   me: { lat: number; lng: number } | null;
+  /** Height of the status bar when the map lies under it. */
+  top?: number;
   onMove(bounds: Bounds, zoom: number): void;
   onPin(id: string): void;
 }
