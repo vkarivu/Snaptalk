@@ -6,7 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyRequest } from 'fastify';
-import { sha256, signIn, userForToken, verifyApple, verifyGoogle, type Identity } from './auth.ts';
+import { ageOn, identityHash, MIN_AGE, sha256, signIn, userForToken, verifyApple, verifyGoogle, type Identity } from './auth.ts';
 import type { Config } from './config.ts';
 import type { Db, Row } from './db.ts';
 import { approximatePin, cellCenter, distanceMeters } from './geo.ts';
@@ -99,7 +99,7 @@ export async function buildApp(db: Db, config: Config) {
   };
   const USER_COLS = `u.id as u_id, u.name as u_name, u.avatar_url as u_avatar_url, u.avatar_version as u_avatar_version`;
   const expiry = (created: Date | string) => new Date(new Date(created).getTime() + lifeMs).toISOString();
-  const me = (u: Row) => ({ ...publicUser(u), email: u.email, registered: u.registered, lat: u.lat, lng: u.lng });
+  const me = (u: Row) => ({ ...publicUser(u), email: u.email, registered: u.registered && u.adult, needsBirthDate: !u.adult, lat: u.lat, lng: u.lng });
   const message = (m: Row) => ({
     id: String(m.id),
     threadId: m.thread_id,
@@ -122,7 +122,13 @@ export async function buildApp(db: Db, config: Config) {
 
   // ---- sign-in ----
   const authLimit = { rateLimit: { max: 20, timeWindow: '1 minute', keyGenerator: (r: FastifyRequest) => r.ip } };
+  const tooYoung = `You must be ${MIN_AGE} or older to use this app.`;
   const finishSignIn = async (id: Identity) => {
+    const refused = await db.query(
+      `select 1 from age_refusals where identity_hash = $1 and created_at > now() - interval '1 day'`,
+      [identityHash(id.provider, id.sub)],
+    );
+    if (refused.length) throw new HttpError(403, tooYoung);
     const s = await signIn(db, id);
     if (!s) throw new HttpError(403, 'This account was removed for breaking the community rules.');
     return { token: s.token, user: me(s.user) };
@@ -193,7 +199,7 @@ export async function buildApp(db: Db, config: Config) {
       req.token = token!;
     });
     const registered = async (req: FastifyRequest) => {
-      if (!req.user.registered) throw new HttpError(403, 'Finish your profile first.');
+      if (!req.user.registered || !req.user.adult) throw new HttpError(403, 'Finish your profile first.');
     };
     const writing = (max: number) => ({
       preHandler: registered,
@@ -206,9 +212,30 @@ export async function buildApp(db: Db, config: Config) {
     });
 
     api.get('/api/me', async (req) => me(req.user));
-    api.patch<{ Body: { name: string } }>('/api/me', { schema: { body: object({ name: text(50) }) } }, async (req) => {
-      const [u] = await db.query('update users set name = $2, registered = true where id = $1 returning *', [
-        req.user.id, clean(req.body.name),
+    const birthDate = { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' };
+    const profile = { body: object({ name: text(50), birthDate }, ['birthDate']) };
+    api.patch<{ Body: { name: string; birthDate?: string } }>('/api/me', { schema: profile }, async (req) => {
+      const name = clean(req.body.name);
+      if (!req.user.adult) {
+        if (!req.body.birthDate) throw new HttpError(400, 'Enter your birth date. If you do not see that question, update the app.');
+        const age = ageOn(req.body.birthDate);
+        if (age === null) throw new HttpError(400, 'That birth date is not possible. Check it and try again.');
+        if (age < MIN_AGE) {
+          await db.tx(async (q) => {
+            for (const [provider, sub] of [['google', req.user.google_sub], ['apple', req.user.apple_sub]]) {
+              if (sub) await q.query(
+                'insert into age_refusals values ($1) on conflict (identity_hash) do update set created_at = now()',
+                [identityHash(provider, sub)],
+              );
+            }
+            await q.query('delete from users where id = $1', [req.user.id]);
+          });
+          hub.disconnect(req.user.id);
+          throw new HttpError(403, `${tooYoung} Your account was deleted.`);
+        }
+      }
+      const [u] = await db.query('update users set name = $2, registered = true, adult = true where id = $1 returning *', [
+        req.user.id, name,
       ]);
       return me(u!);
     });
@@ -599,6 +626,7 @@ export async function buildApp(db: Db, config: Config) {
       );
       await q.query(`update users set lat = null, lng = null, located_at = null where not (${live('located_at')})`);
       await q.query('delete from sessions where expires_at < now()');
+      await q.query(`delete from age_refusals where created_at < now() - interval '1 day'`);
       await q.query(`delete from reports where created_at < now() - interval '${config.reportRetentionDays} days'`);
     });
 

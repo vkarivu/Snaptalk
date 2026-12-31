@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import WebSocket from 'ws';
 import { buildApp } from '../src/app.ts';
+import { ageOn } from '../src/auth.ts';
 import { config } from '../src/config.ts';
 import { openDb, type Db } from '../src/db.ts';
 import { approximatePin, cellCenter, distanceMeters } from '../src/geo.ts';
@@ -42,7 +43,7 @@ async function call(who: Person | null, method: string, path: string, body?: unk
 async function person(name: string): Promise<Person> {
   const { body } = await call(null, 'POST', '/auth/dev', { name });
   const p = { id: body.user.id, token: body.token, name };
-  await call(p, 'PATCH', '/me', { name });
+  await call(p, 'PATCH', '/me', { name, birthDate: '1990-05-17' });
   return p;
 }
 const post = async (p: Person, reason: string, at = HERE, body?: string) => {
@@ -227,6 +228,40 @@ test('bad input and missing sign-in are refused', async () => {
   assert.equal((await call(a, 'PUT', '/me/avatar', { image: Buffer.from('<svg/>').toString('base64') })).status, 400);
   const { body } = await call(null, 'POST', '/auth/dev', { name: 'Unfinished' });
   assert.equal((await call({ id: '', name: '', token: body.token }, 'POST', '/posts', { reason: 'ok', ...HERE })).status, 403);
+});
+
+test('the age is counted in full years and impossible dates are refused', () => {
+  const day = new Date('2026-12-31T12:00:00Z');
+  assert.equal(ageOn('2008-12-31', day), 18);
+  assert.equal(ageOn('2009-01-01', day), 17);
+  for (const d of ['2001-02-30', '2027-01-01', '1850-01-01', '2001-13-01']) assert.equal(ageOn(d, day), null, d);
+});
+
+test('only adults get in, and a refused person cannot try another birth date at once', async () => {
+  const enter = async (name: string) => (await call(null, 'POST', '/auth/dev', { name }));
+  const year = new Date().getUTCFullYear();
+  const { body } = await enter('Young');
+  const young = { id: body.user.id, token: body.token, name: 'Young' };
+  assert.equal(body.user.needsBirthDate, true);
+  assert.equal((await call(young, 'PATCH', '/me', { name: 'Young' })).status, 400);
+  assert.equal((await call(young, 'PATCH', '/me', { name: 'Young', birthDate: `${year - 10}-02-30` })).status, 400);
+  assert.equal((await call(young, 'PATCH', '/me', { name: 'Young', birthDate: `${year - 10}-01-01` })).status, 403);
+  assert.equal((await call(young, 'GET', '/me')).status, 401);
+  assert.equal((await db.query('select 1 from users where id = $1', [young.id])).length, 0);
+  assert.equal((await enter('Young')).status, 403);
+  await db.query(`update age_refusals set created_at = now() - interval '25 hours'`);
+  assert.equal((await enter('Young')).status, 200);
+  await built.purge();
+  assert.equal((await db.query('select 1 from age_refusals')).length, 0);
+});
+
+test('an account from before the age check has to answer once, and then keeps working', async () => {
+  const a = await person('Older account');
+  await db.query('update users set adult = false where id = $1', [a.id]);
+  assert.equal((await call(a, 'GET', '/me')).body.registered, false);
+  assert.equal((await call(a, 'POST', '/posts', { reason: 'ok', ...HERE })).status, 403);
+  assert.equal((await call(a, 'PATCH', '/me', { name: a.name, birthDate: '1990-05-17' })).body.registered, true);
+  assert.equal((await call(a, 'PATCH', '/me', { name: 'New name' })).body.registered, true);
 });
 
 test('the filter refuses abuse, also with digits for letters, and leaves normal messages alone', () => {
