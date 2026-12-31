@@ -38,7 +38,7 @@ export default function Post() {
   return (
     <View style={{ flex: 1, backgroundColor: color.surface }}>
       <TopBar title="New post" />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
         <Field label="Why are you here?" value={reason} onChangeText={setReason} maxLength={80} autoFocus placeholder="Visa interview"
           hint="People nearby who use the same words join the same group." />
         {nearby.length > 0 && (

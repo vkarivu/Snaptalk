@@ -9,7 +9,7 @@ export function Setup() {
   const { signOut } = useSession();
   const { top, bottom } = useSafeAreaInsets();
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: 520, alignSelf: 'center', padding: 24, paddingTop: top + 32, paddingBottom: bottom + 24, gap: 20 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ width: '100%', maxWidth: 520, alignSelf: 'center', padding: 24, paddingTop: top + 32, paddingBottom: bottom + 24, gap: 20 }}>
       <T kind="title">Set up your profile</T>
       <ProfileForm submit="Save and share my location" />
       <T style={{ color: color.muted }}>

@@ -1,9 +1,11 @@
 import { GoogleSignin, isErrorWithCode, statusCodes } from '@react-native-google-signin/google-signin';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 import { googleWebClientId } from '@/lib/google';
 import { Button } from './ui';
 
-export const googleReady = !!googleWebClientId;
+// Google refuses to open on an iPhone when the app was built without its own iOS client id.
+export const googleReady = !!googleWebClientId && (Platform.OS !== 'ios' || !!process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID);
 
 export function GoogleButton({ onToken, onError }: { onToken(idToken: string): Promise<void>; onError(text: string): void }) {
   const [busy, setBusy] = useState(false);

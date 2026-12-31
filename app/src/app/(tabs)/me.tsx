@@ -30,7 +30,7 @@ export default function Me() {
   const act = (work: Promise<unknown>) => work.then(load, (e) => setError(errorText(e)));
   if (!me) return null;
   return (
-    <ScrollView style={{ backgroundColor: color.surface }} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, { paddingTop: top + 16 }]}>
+    <ScrollView style={{ backgroundColor: color.surface }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, { paddingTop: top + 16 }]}>
       <T kind="title">Me</T>
       {!!error && <T kind="error">{error}</T>}
       {editing ? <ProfileForm submit="Save" onDone={() => setEditing(false)} /> : (

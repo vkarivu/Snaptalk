@@ -32,7 +32,7 @@ export function SignIn() {
   const google = config?.google && googleReady;
   if (rules) return <Rules onBack={() => setRules(false)} />;
   return (
-    <ScrollView style={{ backgroundColor: color.accent }} contentContainerStyle={[s.page, { paddingTop: top + 40 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: color.accent }} contentContainerStyle={[s.page, { paddingTop: top + 40 }]} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
       <View style={s.hero}>
         <Image source={require('../../assets/splash-icon.png')} style={{ width: 96, height: 96, marginLeft: -10 }} aria-hidden />
         <T kind="title" style={{ fontFamily: font.title, fontSize: 44, lineHeight: 48 }}>Snaptalk</T>
