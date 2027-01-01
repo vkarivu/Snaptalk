@@ -8,7 +8,8 @@ export interface MapProps {
   target: { lat: number; lng: number; zoom: number } | null;
   pins: Pin[];
   me: { lat: number; lng: number } | null;
-  onMove(bounds: Bounds, zoom: number): void;
+  /** byHand is false when the map moved to a target or only changed size. */
+  onMove(bounds: Bounds, zoom: number, byHand: boolean): void;
   onPin(id: string): void;
 }
 /** Free map based on OpenStreetMap, with no key. Swap it with EXPO_PUBLIC_MAP_STYLE. */
