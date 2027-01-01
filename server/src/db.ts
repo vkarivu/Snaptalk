@@ -28,6 +28,9 @@ create table if not exists users (
   located_at timestamptz,
   created_at timestamptz not null default now()
 );
+-- Apple wants the app disconnected when an account is deleted, and only this token can do that.
+alter table users add column if not exists apple_refresh text;
+alter table users add column if not exists apple_client text;
 create table if not exists sessions (
   token_hash text primary key,
   user_id uuid not null references users on delete cascade,

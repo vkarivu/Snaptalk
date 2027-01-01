@@ -17,7 +17,7 @@ if (command === 'list') {
   );
   console.log(rows.length ? rows : 'No open reports.');
 } else if (command === 'ban' && id) {
-  const done = await banUser(db, id);
+  const done = await banUser(db, id, config);
   console.log(done ? 'Account deleted and banned.' : 'No such user.');
 } else if (command === 'dismiss' && id) {
   await db.query('delete from reports where id = $1', [id]);

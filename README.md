@@ -87,10 +87,19 @@ The GitHub workflow **iPhone test builds** makes two apps on a GitHub Mac and ke
 
 Do not sign a test build with the app ID you plan to use in the App Store. An ID that a free Apple account has registered [cannot be handed over](https://developer.apple.com/forums/thread/843925) to a paid one. `com.snaptalk.app` is such a test ID.
 
+### Build for the App Store
+
+The GitHub workflow **App Store build** signs the app and, if you tick *upload*, sends it to App Store Connect. That does not publish it. It needs a paid Apple Developer account, and in the GitHub repository settings under *Secrets and variables > Actions*:
+
+- Variables: `STORE_APP_ID` (the final app ID), `APPLE_TEAM_ID`, `STORE_GOOGLE_IOS_CLIENT_ID` (a Google iOS client made for that app ID), `ASC_KEY_ID` and `ASC_ISSUER_ID`.
+- Secret: `ASC_PRIVATE_KEY`, the whole text of the `.p8` file of an App Store Connect team key. It needs the Admin role, or Apple [does not let it sign](https://developer.apple.com/forums/thread/698117).
+
+Register the app ID by hand first, with *Sign in with Apple* and *Declared Age Range* turned on. Then set `APPLE_CLIENT_IDS` to it on the server and add the new Google client to `GOOGLE_CLIENT_IDS`.
+
 ## Before the App Store
 
 - Set a contact address (`CONTACT_EMAIL`, or `EXPO_PUBLIC_CONTACT_EMAIL` on the existing Render service). The server sends it to every app, so the phone apps need no new build. Check reports often, in the app under **Me**.
-- Sign in with Apple is included, because Apple asks for a private alternative next to Google sign-in. Apple also asks apps to revoke its token when an account is deleted. That needs a key from your Apple Developer account and is **not built yet**.
+- Sign in with Apple is included, because Apple asks for a private alternative next to Google sign-in. The server also disconnects a person from Apple when their account is deleted. That needs `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` from a Sign in with Apple key.
 - The word filter in `server/src/text.ts` is in English and only reads text, not pictures. Add words in your users' languages with `BLOCKED_WORDS`.
 
 - At every start the phone apps ask the App Store or Google Play for the person's age range where a law requires it (`app/src/lib/age.ts`). The answer is not sent to the server. It works only in apps installed from the stores.

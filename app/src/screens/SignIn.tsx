@@ -46,7 +46,7 @@ export function SignIn() {
       <View style={[s.panel, { paddingBottom: bottom + 28 }]}>
         <View style={s.inner}>
           {google && <GoogleButton onToken={(idToken) => enter('/auth/google', { idToken })} onError={setError} />}
-          {config?.apple && <AppleButton onToken={(idToken, n) => enter('/auth/apple', { idToken }, n)} onError={setError} />}
+          {config?.apple && <AppleButton onToken={(idToken, n, code) => enter('/auth/apple', { idToken, code }, n)} onError={setError} />}
           {config?.devLogin && (
             <View style={s.dev}>
               <T kind="small">Test sign-in. It only exists on a development server.</T>

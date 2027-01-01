@@ -37,6 +37,11 @@ export const config = {
   ].join()),
   /** The app's bundle id, which is the audience of Sign in with Apple tokens. */
   appleAudiences: list(env.APPLE_CLIENT_IDS),
+  /** The Sign in with Apple key, used to disconnect people who delete their account. All three or none. */
+  appleKey: env.APPLE_TEAM_ID && env.APPLE_KEY_ID && env.APPLE_PRIVATE_KEY
+    ? { teamId: env.APPLE_TEAM_ID, keyId: env.APPLE_KEY_ID, privateKey: env.APPLE_PRIVATE_KEY.replace(/\\n/g, '\n') }
+    : null,
+  appleUrl: 'https://appleid.apple.com',
   /** Sign-in by typed name, for trying the app before Google is set up. Never on in production. */
   devLogin: !production && env.DEV_LOGIN !== 'false',
   /** Lets app store reviewers into one fixed account, because they cannot pass Google's sign-in checks. Empty means off. */

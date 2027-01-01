@@ -6,7 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import websocket from '@fastify/websocket';
 import Fastify, { type FastifyRequest } from 'fastify';
-import { sha256, signIn, userForToken, verifyApple, verifyGoogle, type Identity } from './auth.ts';
+import { keepAppleToken, revokeApple, sha256, signIn, userForToken, verifyApple, verifyGoogle, type Identity } from './auth.ts';
 import type { Config } from './config.ts';
 import type { Db, Row } from './db.ts';
 import { approximatePin, cellCenter, distanceMeters } from './geo.ts';
@@ -158,9 +158,14 @@ export async function buildApp(db: Db, config: Config) {
     if (!config.googleClientIds.length) throw new HttpError(503, 'Google sign-in is not set up yet.');
     return finishSignIn(await verified(verifyGoogle(req.body.idToken, config)));
   });
-  app.post<{ Body: { idToken: string } }>('/api/auth/apple', { schema: tokenBody, config: authLimit }, async (req) => {
+  // Older apps do not send the code.
+  const appleBody = { body: object({ idToken: text(8192), code: text(2048) }, ['code']) };
+  app.post<{ Body: { idToken: string; code?: string } }>('/api/auth/apple', { schema: appleBody, config: authLimit }, async (req) => {
     if (!config.appleAudiences.length) throw new HttpError(503, 'Apple sign-in is not set up yet.');
-    return finishSignIn(await verified(verifyApple(req.body.idToken, config)));
+    const id = await verified(verifyApple(req.body.idToken, config));
+    const done = await finishSignIn(id);
+    if (req.body.code && id.client) await keepAppleToken(db, done.user.id, id.client, req.body.code, config);
+    return done;
   });
   if (config.reviewCode) {
     const expected = Buffer.from(sha256(config.reviewCode));
@@ -242,6 +247,7 @@ export async function buildApp(db: Db, config: Config) {
     api.delete('/api/me', async (req, reply) => {
       await db.query('delete from users where id = $1', [req.user.id]);
       hub.disconnect(req.user.id);
+      await revokeApple(req.user, config);
       return reply.code(204).send();
     });
 
@@ -594,7 +600,7 @@ export async function buildApp(db: Db, config: Config) {
       const [r] = await db.query('select target from reports where id = $1', [req.params.id]);
       if (!r?.target) throw new HttpError(404, 'This account no longer exists.');
       if (r.target === req.user.id) throw new HttpError(400, 'You cannot remove your own account here.');
-      await banUser(db, r.target);
+      await banUser(db, r.target, config);
       hub.disconnect(r.target);
       return reply.code(204).send();
     });
