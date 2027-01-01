@@ -96,32 +96,39 @@ export function Chat({ path, id, group, header, empty, onPerson, onMessage, onIn
               const mine = m.user.id === me?.id;
               const first = shown[index + 1]?.user.id !== m.user.id;
               return (
-                <View style={[s.row, mine && { justifyContent: 'flex-end' }, first && { marginTop: 10 }]}>
+                <View style={[s.row, mine && { justifyContent: 'flex-end' }, first && { marginTop: 6 }]}>
                   {group && !mine && (
-                    <View style={{ width: 36 }}>
+                    <View style={{ width: 30 }}>
                       {first && (
                         <Pressable accessibilityRole="button" accessibilityLabel={`Open ${m.user.name}`} onPress={() => onPerson?.(m.user)}>
-                          <Avatar user={m.user} size={36} />
+                          <Avatar user={m.user} size={30} />
                         </Pressable>
                       )}
                     </View>
                   )}
                   <Pressable
-                    onPress={mine ? undefined : () => onMessage(m)} disabled={mine}
+                    onPress={mine ? undefined : () => onMessage(m)} disabled={mine} hitSlop={2}
                     accessibilityLabel={`${mine ? 'You' : m.user.name}: ${m.body}`} accessibilityHint={mine ? undefined : 'Opens report and block'}
                     style={[s.bubble, mine ? s.mine : s.theirs, m.isPost && s.post]}
                   >
-                    {group && !mine && first && <T kind="strong" style={{ fontSize: 14 }}>{m.user.name}</T>}
-                    {m.isPost && (
-                      <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-                        <Icon name="location" size={13} />
-                        <T kind="small" style={{ color: color.ink }}>posted here</T>
+                    {(m.isPost || (group && !mine && first)) && (
+                      <View style={s.head}>
+                        {group && !mine && first && <T kind="strong" numberOfLines={1} style={s.name}>{m.user.name}</T>}
+                        {m.isPost && (
+                          <View style={s.posted}>
+                            <Icon name="location" size={11} />
+                            <T kind="small" style={[s.meta, { color: color.ink }]}>posted here</T>
+                          </View>
+                        )}
                       </View>
                     )}
-                    <T style={mine && !m.isPost && { color: '#fff' }} selectable>{m.body}</T>
-                    <T kind="small" style={[s.meta, mine && !m.isPost && { color: '#C5CBE2' }]}>
-                      {clock(m.createdAt)} · {timeLeft(m.expiresAt, now)}
-                    </T>
+                    {/* The time sits beside a short message and drops below a long one. */}
+                    <View style={s.content}>
+                      <T style={[s.body, mine && !m.isPost && { color: '#fff' }]} selectable>{m.body}</T>
+                      <T kind="small" style={[s.meta, s.time, mine && !m.isPost && { color: '#C5CBE2' }]}>
+                        {clock(m.createdAt)} · {timeLeft(m.expiresAt, now)}
+                      </T>
+                    </View>
                   </Pressable>
                 </View>
               );
@@ -150,13 +157,19 @@ export function Chat({ path, id, group, header, empty, onPerson, onMessage, onIn
   );
 }
 const s = StyleSheet.create({
-  list: { padding: 12, width: '100%', maxWidth: 760, alignSelf: 'center', gap: 4 },
-  row: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
-  bubble: { maxWidth: '80%', borderRadius: 16, paddingHorizontal: 13, paddingVertical: 9, gap: 2 },
+  list: { padding: 12, width: '100%', maxWidth: 760, alignSelf: 'center', gap: 3 },
+  row: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
+  bubble: { maxWidth: '80%', borderRadius: 12, paddingHorizontal: 9, paddingVertical: 5 },
   mine: { backgroundColor: color.ink },
   theirs: { backgroundColor: color.surface },
   post: { backgroundColor: color.accentSoft, borderWidth: 1, borderColor: color.accent },
-  meta: { fontSize: 12, lineHeight: 16 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  name: { fontSize: 13, lineHeight: 18, flexShrink: 1 },
+  posted: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  content: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: 8 },
+  body: { fontSize: 15, lineHeight: 20, maxWidth: '100%' },
+  meta: { fontSize: 11, lineHeight: 15 },
+  time: { marginLeft: 'auto' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 10, backgroundColor: color.surface, borderTopWidth: 1, borderTopColor: color.line },
   input: { flex: 1, maxHeight: 120, minHeight: 44, borderRadius: 22, backgroundColor: color.wash, paddingHorizontal: 16, paddingVertical: 11, fontFamily: font.body, fontSize: 16, color: color.ink },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
