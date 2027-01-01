@@ -8,6 +8,8 @@ export function MapView({ start, target, pins, me, onMove, onPin }: MapProps) {
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   const resized = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Asking for the area before the native map exists crashes the whole Android app, and no catch can stop that.
+  const ready = useRef(false);
   const move = useRef(onMove);
   move.current = onMove;
   useEffect(() => () => clearTimeout(resized.current), []);
@@ -15,11 +17,13 @@ export function MapView({ start, target, pins, me, onMove, onPin }: MapProps) {
   const onLayout = () => {
     clearTimeout(resized.current);
     resized.current = setTimeout(async () => {
+      // Until the first report below there is nothing to correct: that report already uses the current size.
+      if (!ready.current || !map.current) return;
       try {
-        const [[west, south, east, north], zoom] = await Promise.all([map.current!.getBounds(), map.current!.getZoom()]);
+        const [[west, south, east, north], zoom] = await Promise.all([map.current.getBounds(), map.current.getZoom()]);
         move.current({ west, south, east, north }, zoom, false);
       } catch {
-        // The map has not loaded yet. It reports its area when it has.
+        // The map is gone, for example because the person left this screen.
       }
     }, 250);
   };
@@ -33,6 +37,7 @@ export function MapView({ start, target, pins, me, onMove, onPin }: MapProps) {
         ref={map}
         style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} attribution logoPosition={{ top: 8, left: 8 }} compassPosition={{ top: 8, right: 8 }}
         onRegionDidChange={(e) => {
+          ready.current = true;
           const { bounds: [west, south, east, north], zoom, userInteraction } = e.nativeEvent;
           onMove({ west, south, east, north }, zoom, userInteraction);
         }}
