@@ -23,14 +23,14 @@ export function MapView({ start, target, pins, me, onMove, onPin }: MapProps) {
       return;
     }
     m.addControl(new NavigationControl({ showCompass: false }), 'top-right');
-    const tell = () => {
+    const tell = (e?: { originalEvent?: unknown }) => {
       const b = m.getBounds();
       const wrap = (x: number) => ((((x + 180) % 360) + 360) % 360) - 180;
       const world = b.getEast() - b.getWest() >= 360;
       move.current({
         west: world ? -180 : wrap(b.getWest()), east: world ? 180 : wrap(b.getEast()),
         south: Math.max(-90, b.getSouth()), north: Math.min(90, b.getNorth()),
-      }, m.getZoom());
+      }, m.getZoom(), !!e?.originalEvent);
     };
     m.on('moveend', tell);
     const size = new ResizeObserver(() => m.resize());

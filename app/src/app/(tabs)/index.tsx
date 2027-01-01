@@ -44,6 +44,14 @@ export default function Nearby() {
     ];
     return () => subs.forEach((x) => x.remove());
   }, []);
+  // On a phone the list is only as tall as its rows, and the map gets the rest. A taller map shows more people, which
+  // makes the list taller again, so the list may only shrink after the person searches, moves the map or changes tab.
+  const [listFloor, setListFloor] = useState(0);
+  const contentHeight = useRef(0);
+  const mayShrink = useRef(true);
+  const flying = useRef(false);
+  useEffect(() => { flying.current = !!target; }, [target]);
+  useEffect(() => { mayShrink.current = true; }, [query]);
   // A new search starts with the nearest results, even when the list was scrolled down.
   useEffect(() => { list.current?.scrollToOffset({ offset: 0, animated: false }); }, [query]);
   const run = useRef(0);
@@ -60,11 +68,16 @@ export default function Nearby() {
   const search = useCallback(async () => {
     if (!view) return;
     const mine = ++run.current;
+    const shrink = mayShrink.current;
     const p: Record<string, string> = { q: query };
     for (const [k, v] of Object.entries({ ...view.bounds, ...(place ?? {}) })) p[k] = String(v);
     try {
       const r = await api<{ people: PersonHit[]; threads: ThreadHit[] }>('GET', `/search?${new URLSearchParams(p)}`);
       if (mine !== run.current) return;
+      if (shrink) {
+        mayShrink.current = false;
+        setListFloor(0);
+      } else setListFloor((h) => Math.max(h, contentHeight.current));
       setFound(r);
       setError('');
     } catch (e) {
@@ -154,7 +167,7 @@ export default function Nearby() {
   const switcher = (
     <View style={s.switch} accessibilityRole="tablist">
       {(['people', 'groups'] as const).map((m) => (
-        <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} aria-selected={mode === m} onPress={() => setMode(m)} style={[s.tab, mode === m && s.tabOn]}>
+        <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} aria-selected={mode === m} onPress={() => { setMode(m); setListFloor(0); }} style={[s.tab, mode === m && s.tabOn]}>
           <T kind="strong" style={mode !== m && { color: color.muted }}>
             {m === 'people' ? 'People' : 'Groups'}{found ? ` ${m === 'people' ? persons.length : threads.length}` : ''}
           </T>
@@ -166,8 +179,8 @@ export default function Nearby() {
   );
   const results = (
     <FlatList
-      ref={list} data={rows as any[]} keyExtractor={(x) => x.postId ?? x.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flex: 1 }}
-      contentContainerStyle={{ paddingBottom: 16, flexGrow: 1 }}
+      ref={list} data={rows as any[]} keyExtractor={(x) => x.postId ?? x.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={wide || keyboard ? { flex: 1 } : { flexGrow: 0, flexShrink: 1, minHeight: listFloor }}
+      contentContainerStyle={{ paddingBottom: wide ? 16 : 0 }} onContentSizeChange={(_, h) => { contentHeight.current = h; }}
       ListHeaderComponent={error ? <T kind="error" style={{ padding: 16 }}>{error}</T> : undefined}
       ListEmptyComponent={found && !error ? (
         <View style={s.empty}>
@@ -215,7 +228,11 @@ export default function Nearby() {
   const map = (
     <View style={{ flex: keyboard && !wide ? 0.5 : 1, overflow: 'hidden' }} onLayout={(e) => { if (!keyboard) setMapHeight(e.nativeEvent.layout.height); }}>
       <View style={keyboard && !wide ? { height: mapHeight } : { flex: 1 }}>
-        <MapView start={start} target={target} pins={pins} me={place} onMove={(bounds, z) => setView({ bounds, zoom: z })} onPin={onPin} />
+        <MapView start={start} target={target} pins={pins} me={place} onMove={(bounds, z, byHand) => {
+          if (byHand || flying.current) mayShrink.current = true;
+          flying.current = false;
+          setView({ bounds, zoom: z });
+        }} onPin={onPin} />
       </View>
       <IconButton name="locate" label="Go to where I am" onPress={goHome} style={s.locate} />
     </View>
@@ -243,7 +260,7 @@ export default function Nearby() {
         <>
           {map}
           {permission}
-          <View style={{ flex: 1.1 }}>{switcher}{results}</View>
+          <View style={keyboard ? { flex: 1.1 } : s.panel}>{switcher}{results}</View>
           <View style={s.bottomSearch}>{searchBox}</View>
         </>
       )}
@@ -253,10 +270,11 @@ export default function Nearby() {
 }
 const s = StyleSheet.create({
   side: { width: 400, borderRightWidth: 1, borderRightColor: color.line },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: color.wash, borderRadius: 14, paddingHorizontal: 14, height: 48, borderWidth: 1.5, borderColor: 'transparent' },
-  bottomSearch: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 14, borderTopWidth: 1, borderTopColor: color.line },
+  panel: { flexShrink: 1, minHeight: 130, maxHeight: '48%' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: color.wash, borderRadius: 14, paddingHorizontal: 12, height: 42, borderWidth: 1.5, borderColor: 'transparent' },
+  bottomSearch: { paddingHorizontal: 12, paddingVertical: 7, borderTopWidth: 1, borderTopColor: color.line },
   searchField: { flex: 1, minWidth: 0, justifyContent: 'center' },
-  searchInput: { width: '100%', height: 44, padding: 0, outlineStyle: 'none' as 'solid', fontFamily: font.body, fontSize: 16, color: color.ink },
+  searchInput: { width: '100%', height: 38, padding: 0, outlineStyle: 'none' as 'solid', fontFamily: font.body, fontSize: 16, color: color.ink },
   switch: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 20, borderBottomWidth: 1, borderBottomColor: color.line },
   tab: { minHeight: 56, justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: color.accent },

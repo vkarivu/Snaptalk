@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, errorText } from '@/lib/api';
+import { useBottomEdge } from '@/lib/edge';
 import { clock, timeLeft, useNow } from '@/lib/format';
 import { live } from '@/lib/live';
 import { useSession } from '@/lib/session';
@@ -15,7 +15,7 @@ export function Chat({ path, id, group, header, empty, onPerson, onMessage, onIn
   onPerson?(user: User): void; onMessage(m: Message): void; onIncoming?(): void;
 }) {
   const { me } = useSession();
-  const { bottom } = useSafeAreaInsets();
+  const bottom = useBottomEdge();
   const now = useNow();
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [more, setMore] = useState(false);
@@ -136,7 +136,7 @@ export function Chat({ path, id, group, header, empty, onPerson, onMessage, onIn
           />
         )}
       {!!error && !!shown && <T kind="error" style={{ paddingHorizontal: 16, paddingVertical: 6 }} accessibilityLiveRegion="polite">{error}</T>}
-      <View style={[s.composer, { paddingBottom: Math.max(bottom, 10) }]}>
+      <View style={[s.composer, { paddingBottom: Math.max(bottom, 7) }]}>
         <TextInput
           value={draft} onChangeText={setDraft} maxLength={1000} multiline numberOfLines={1} placeholder="Message" accessibilityLabel="Message"
           placeholderTextColor={color.muted} style={s.input} editable={!!shown}
@@ -148,7 +148,7 @@ export function Chat({ path, id, group, header, empty, onPerson, onMessage, onIn
             }
           }}
         />
-        <Pressable accessibilityRole="button" accessibilityLabel="Send" disabled={!draft.trim() || sending} onPress={send}
+        <Pressable accessibilityRole="button" accessibilityLabel="Send" hitSlop={4} disabled={!draft.trim() || sending} onPress={send}
           style={[s.send, (!draft.trim() || sending) && { opacity: 0.4 }]}>
           <Icon name="arrow-up" size={22} />
         </Pressable>
@@ -170,7 +170,7 @@ const s = StyleSheet.create({
   body: { fontSize: 15, lineHeight: 20, maxWidth: '100%' },
   meta: { fontSize: 11, lineHeight: 15 },
   time: { marginLeft: 'auto' },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 10, backgroundColor: color.surface, borderTopWidth: 1, borderTopColor: color.line },
-  input: { flex: 1, maxHeight: 120, minHeight: 44, borderRadius: 22, backgroundColor: color.wash, paddingHorizontal: 16, paddingVertical: 11, fontFamily: font.body, fontSize: 16, color: color.ink },
-  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingTop: 7, backgroundColor: color.surface, borderTopWidth: 1, borderTopColor: color.line },
+  input: { flex: 1, maxHeight: 120, minHeight: 40, borderRadius: 20, backgroundColor: color.wash, paddingHorizontal: 14, paddingVertical: 9, fontFamily: font.body, fontSize: 16, color: color.ink },
+  send: { width: 40, height: 40, borderRadius: 20, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
 });
