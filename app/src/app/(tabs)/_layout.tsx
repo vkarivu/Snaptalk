@@ -9,7 +9,7 @@ const tab = (title: string, on: IconName, off: IconName) => ({
   tabBarIcon: ({ focused }: { focused: boolean }) => <Icon name={focused ? on : off} size={24} tint={focused ? color.ink : color.muted} />,
 });
 export default function TabsLayout() {
-  const { unread } = useSession();
+  const { unread, reports } = useSession();
   const { bottom } = useSafeAreaInsets();
   return (
     <Tabs screenOptions={{
@@ -18,7 +18,7 @@ export default function TabsLayout() {
     }}>
       <Tabs.Screen name="index" options={tab('Nearby', 'map', 'map-outline')} />
       <Tabs.Screen name="chats" options={{ ...tab('Chats', 'chatbubbles', 'chatbubbles-outline'), tabBarBadge: unread || undefined, tabBarBadgeStyle: { backgroundColor: color.accent, color: color.ink, fontFamily: font.strong } }} />
-      <Tabs.Screen name="me" options={tab('Me', 'person-circle', 'person-circle-outline')} />
+      <Tabs.Screen name="me" options={{ ...tab('Me', 'person-circle', 'person-circle-outline'), tabBarBadge: reports || undefined, tabBarBadgeStyle: { backgroundColor: color.accent, color: color.ink, fontFamily: font.strong } }} />
     </Tabs>
   );
 }

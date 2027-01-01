@@ -14,7 +14,7 @@ interface MyPost { id: string; body: string; reason: string; threadId: string; e
 
 export default function Me() {
   const router = useRouter();
-  const { me, place, locate, signOut } = useSession();
+  const { me, place, reports, locate, signOut } = useSession();
   const { top } = useSafeAreaInsets();
   const now = useNow();
   const [posts, setPosts] = useState<MyPost[]>([]);
@@ -67,6 +67,7 @@ export default function Me() {
         </View>
       )}
       <View style={s.section}>
+        {me.owner && <Button label={`Reports (${reports})`} kind="plain" icon="flag-outline" onPress={() => router.push('/reports')} />}
         <Button label="Privacy and community rules" kind="plain" onPress={() => router.push('/rules')} />
         <Button label="Sign out" kind="plain" onPress={signOut} />
         <Button label="Delete my account" kind="danger" onPress={() => setLeaving(true)} />

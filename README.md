@@ -58,11 +58,9 @@ To upgrade, change the two plans as the comment in `render.yaml` says. Paid data
 
 ### Reports
 
-The free plan has no shell, so handle reports from your computer:
+Reports show up in the app. Sign in with the Google account of the contact address, or of `OWNER_EMAIL` if you set it, and open **Me**, then **Reports**. A number on the Me tab shows how many are open. Nothing is sent to you while the app is closed, so look every day.
 
-1. Open the database in Render and add your own IP address to its access list.
-2. Copy its **External Database URL** and run `cd server && DATABASE_URL='<url>?sslmode=require' npm run moderate`.
-3. Remove your IP address from the list again. Treat the URL like a password.
+The same work can be done from a computer with `cd server && DATABASE_URL='<External Database URL>?sslmode=require' npm run moderate`, after you add your own IP address to the database's access list in Render. Remove it again afterwards, and treat the URL like a password.
 
 ## Put it online somewhere else
 
@@ -91,10 +89,11 @@ Do not sign a test build with the app ID you plan to use in the App Store. An ID
 
 ## Before the App Store
 
-- Set a contact address (`CONTACT_EMAIL`, or `EXPO_PUBLIC_CONTACT_EMAIL` on the existing Render service). The server sends it to every app, so the phone apps need no new build. Check reports often: `cd server && npm run moderate`. It can also ban an account.
+- Set a contact address (`CONTACT_EMAIL`, or `EXPO_PUBLIC_CONTACT_EMAIL` on the existing Render service). The server sends it to every app, so the phone apps need no new build. Check reports often, in the app under **Me**.
 - Sign in with Apple is included, because Apple asks for a private alternative next to Google sign-in. Apple also asks apps to revoke its token when an account is deleted. That needs a key from your Apple Developer account and is **not built yet**.
 - The word filter in `server/src/text.ts` is in English and only reads text, not pictures. Add words in your users' languages with `BLOCKED_WORDS`.
 
+- At every start the phone apps ask the App Store or Google Play for the person's age range where a law requires it (`app/src/lib/age.ts`). The answer is not sent to the server. It works only in apps installed from the stores.
 - The stores ask for web addresses. These open without signing in: `/rules` (privacy policy and child safety rules) and `/delete-account`.
 - Reviewers cannot pass Google's sign-in checks. Set `REVIEW_CODE` on the server to a random text of at least 20 characters and give it to them. A small "App store reviewer" link then appears under the sign-in buttons and opens one fixed account. Remove the value after the review.
 

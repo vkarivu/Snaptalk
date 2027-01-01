@@ -18,7 +18,7 @@ const box = { south: 12.9, north: 13.2, west: 80.1, east: 80.4 };
 before(async () => {
   // TEST_DATABASE_URL must point at an empty database made for this test.
   db = await openDb(process.env.TEST_DATABASE_URL, 'memory://');
-  built = await buildApp(db, { ...config, devLogin: true, googleClientIds: [], reviewCode: REVIEW, contactEmail: 'hello@example.com', webDir: '/nonexistent' });
+  built = await buildApp(db, { ...config, devLogin: true, googleClientIds: [], reviewCode: REVIEW, contactEmail: 'hello@example.com', ownerEmail: 'Owner@example.com', webDir: '/nonexistent' });
   base = await built.app.listen({ port: 0, host: '127.0.0.1' });
 });
 after(async () => {
@@ -53,12 +53,12 @@ const post = async (p: Person, reason: string, at = HERE, body?: string) => {
 const search = async (p: Person, q: string) =>
   (await call(p, 'GET', '/search?' + new URLSearchParams({ q, ...box } as any))).body;
 const names = (r: any) => r.people.map((x: any) => x.user.name).sort();
-async function live(p: Person, threadId?: string) {
+async function live(p: Person, threadId?: string, extra = {}) {
   const ws = new WebSocket(base.replace('http', 'ws') + '/api/live');
   const events: any[] = [];
   ws.on('message', (d) => events.push(JSON.parse(String(d))));
   await new Promise((r) => ws.once('open', r));
-  ws.send(JSON.stringify({ token: p.token }));
+  ws.send(JSON.stringify({ token: p.token, ...extra }));
   const until = async (ok: (e: any) => boolean) => {
     for (let i = 0; i < 100; i++) {
       const hit = events.find(ok);
@@ -215,6 +215,34 @@ test('deleting an account removes the person, their messages and their session',
   const left = (await call(b, 'GET', `/threads/${threadId}/messages`)).body.messages;
   assert.deepEqual([...new Set(left.map((m: any) => m.user.name))], ['Omar']);
   assert.equal((await db.query(`select 1 from reports where target_name = 'Nila' and message_text = 'Exam hall'`)).length, 1);
+});
+
+test('only the owner sees reports, hears about new ones and can remove an account', async () => {
+  const [owner, bad, c] = await Promise.all(['Owner', 'Rude', 'Witness'].map(person)) as [Person, Person, Person];
+  await db.query(`update users set email = 'owner@example.com' where id = $1`, [owner.id]);
+  // The same address on an account that did not come from Google does not count.
+  await db.query(`update users set email = 'owner@example.com', apple_sub = 'a1', google_sub = null where id = $1`, [c.id]);
+  assert.equal((await call(owner, 'GET', '/me')).body.owner, true);
+  assert.equal((await call(c, 'GET', '/me')).body.owner, false);
+  const listening = await live(owner, undefined, { reports: true });
+  const oldBuild = await live(owner);
+  await post(bad, 'Ticket queue');
+  await call(c, 'POST', '/reports', { userId: bad.id, reason: 'harassment' });
+  await listening.until((e) => e.type === 'report');
+  listening.close();
+  assert.ok(!oldBuild.events.some((e) => e.type === 'report'));
+  oldBuild.close();
+  for (const p of [bad, c]) assert.equal((await call(p, 'GET', '/reports')).status, 404);
+  const mine = (await call(owner, 'GET', '/reports')).body.find((r: any) => r.user?.id === bad.id);
+  assert.deepEqual([mine.name, mine.text, mine.reason], ['Rude', 'Ticket queue', 'harassment']);
+  for (const [m, path] of [['DELETE', ''], ['POST', '/remove']]) assert.equal((await call(c, m!, `/reports/${mine.id}${path}`)).status, 404);
+  assert.equal((await call(owner, 'POST', `/reports/${mine.id}/remove`)).status, 204);
+  assert.equal((await call(bad, 'GET', '/me')).status, 401);
+  assert.equal((await call(null, 'POST', '/auth/dev', { name: 'Rude' })).status, 403);
+  await call(owner, 'POST', '/reports', { userId: c.id, reason: 'spam' });
+  const other = (await call(owner, 'GET', '/reports')).body.find((r: any) => r.user?.id === c.id);
+  assert.equal((await call(owner, 'DELETE', `/reports/${other.id}`)).status, 204);
+  assert.equal((await call(c, 'GET', '/me')).status, 200);
 });
 
 test('bad input and missing sign-in are refused', async () => {

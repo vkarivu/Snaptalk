@@ -47,7 +47,7 @@ export function Chat({ path, id, group, header, empty, onPerson, onMessage, onIn
     return live.listen((e) => {
       if (e.type === 'ready') void load();
       else if (e.type === 'deleted') setMessages((old) => old?.filter((m) => m.id !== e.messageId) ?? null);
-      else if ((group ? e.message.threadId : e.message.conversationId) === id) {
+      else if (e.type === 'message' && (group ? e.message.threadId : e.message.conversationId) === id) {
         merge([e.message]);
         incoming.current?.();
       }

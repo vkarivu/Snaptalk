@@ -2,7 +2,7 @@ import type { WebSocket } from 'ws';
 import { userForToken } from './auth.ts';
 import type { Db } from './db.ts';
 
-interface Client { socket: WebSocket; userId: string; token: string; threadId: string | null; alive: boolean }
+interface Client { socket: WebSocket; userId: string; token: string; threadId: string | null; alive: boolean; reports: boolean }
 
 /**
  * Open connections of this process. Running more than one server process needs a shared
@@ -38,7 +38,7 @@ export class Hub {
         const user = await userForToken(this.db, m.token).catch(() => null);
         if (!user) return socket.close(4401, 'sign in first');
         if (socket.readyState !== socket.OPEN) return;
-        client = { socket, userId: user.id, token: m.token, threadId: null, alive: true };
+        client = { socket, userId: user.id, token: m.token, threadId: null, alive: true, reports: m.reports === true };
         this.clients.add(client);
         socket.send('{"type":"ready"}');
       } else if (m?.type === 'watch') {
@@ -61,6 +61,11 @@ export class Hub {
   toUsers(ids: string[], event: object) {
     const data = JSON.stringify(event);
     for (const c of this.clients) if (ids.includes(c.userId)) c.socket.send(data);
+  }
+
+  /** Phone builds from before the reports page cannot read this event, so a client has to ask for it. */
+  reported(ownerIds: string[]) {
+    for (const c of this.clients) if (c.reports && ownerIds.includes(c.userId)) c.socket.send('{"type":"report"}');
   }
 
   disconnect(userId: string) {

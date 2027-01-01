@@ -16,7 +16,7 @@ function open() {
   if (!wanted || !token || socket) return;
   const ws = new WebSocket(server.replace(/^http/, 'ws') + '/api/live');
   socket = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ token }));
+  ws.onopen = () => ws.send(JSON.stringify({ token, reports: true }));
   ws.onmessage = (e) => {
     const event = JSON.parse(String(e.data)) as LiveEvent;
     if (event.type === 'ready') {
