@@ -1,12 +1,30 @@
 import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
+import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import WebSocket from 'ws';
 import { buildApp } from '../src/app.ts';
 import { config } from '../src/config.ts';
+import { keepAppleToken } from '../src/auth.ts';
 import { openDb, type Db } from '../src/db.ts';
 import { approximatePin, cellCenter, distanceMeters } from '../src/geo.ts';
 import { isObjectionable, reasonKey } from '../src/text.ts';
 
+const calls: { path: string; form: URLSearchParams }[] = [];
+let appleStatus = 200;
+/** Stands in for Apple's token service. */
+const apple = createServer((req, res) => {
+  let body = '';
+  req.on('data', (d) => (body += d)).on('end', () => {
+    calls.push({ path: req.url!, form: new URLSearchParams(body) });
+    res.writeHead(appleStatus, { 'content-type': 'application/json' }).end(req.url === '/auth/token' ? '{"refresh_token":"kept"}' : '');
+  });
+});
+const appleKey = {
+  teamId: 'TEAM', keyId: 'KEY',
+  privateKey: generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' }) as string,
+};
+let testConfig: typeof config;
 const REVIEW = 'review-code-for-tests-only';
 let db: Db;
 let built: Awaited<ReturnType<typeof buildApp>>;
@@ -18,11 +36,14 @@ const box = { south: 12.9, north: 13.2, west: 80.1, east: 80.4 };
 before(async () => {
   // TEST_DATABASE_URL must point at an empty database made for this test.
   db = await openDb(process.env.TEST_DATABASE_URL, 'memory://');
-  built = await buildApp(db, { ...config, devLogin: true, googleClientIds: [], reviewCode: REVIEW, contactEmail: 'hello@example.com', ownerEmail: 'Owner@example.com', webDir: '/nonexistent' });
+  await new Promise<void>((r) => apple.listen(0, '127.0.0.1', r));
+  testConfig = { ...config, appleKey, appleUrl: `http://127.0.0.1:${(apple.address() as any).port}`, devLogin: true, googleClientIds: [], reviewCode: REVIEW, contactEmail: 'hello@example.com', ownerEmail: 'Owner@example.com', webDir: '/nonexistent' };
+  built = await buildApp(db, testConfig);
   base = await built.app.listen({ port: 0, host: '127.0.0.1' });
 });
 after(async () => {
   await built.app.close();
+  apple.close();
   await db.close();
 });
 
@@ -215,6 +236,28 @@ test('deleting an account removes the person, their messages and their session',
   const left = (await call(b, 'GET', `/threads/${threadId}/messages`)).body.messages;
   assert.deepEqual([...new Set(left.map((m: any) => m.user.name))], ['Omar']);
   assert.equal((await db.query(`select 1 from reports where target_name = 'Nila' and message_text = 'Exam hall'`)).length, 1);
+});
+
+test('deleting an account disconnects it from Apple, and still works when Apple is down', async () => {
+  for (const [name, status] of [['Ira', 200], ['Jon', 500]] as const) {
+    const p = await person(name);
+    appleStatus = 200;
+    calls.length = 0;
+    await keepAppleToken(db, p.id, 'com.example.app', 'one-time-code', testConfig);
+    assert.equal(calls[0]!.form.get('code'), 'one-time-code');
+    appleStatus = status;
+    assert.equal((await call(p, 'DELETE', '/me')).status, 204);
+    assert.deepEqual(calls.map((c) => c.path), ['/auth/token', '/auth/revoke']);
+    const form = calls[1]!.form;
+    assert.deepEqual([form.get('token'), form.get('client_id'), form.get('token_type_hint')], ['kept', 'com.example.app', 'refresh_token']);
+    const claims = JSON.parse(Buffer.from(form.get('client_secret')!.split('.')[1]!, 'base64url').toString());
+    assert.deepEqual([claims.iss, claims.sub, claims.aud], ['TEAM', 'com.example.app', 'https://appleid.apple.com']);
+    assert.equal((await db.query('select 1 from users where id = $1', [p.id])).length, 0);
+  }
+  const q = await person('Kim');
+  calls.length = 0;
+  await call(q, 'DELETE', '/me');
+  assert.equal(calls.length, 0, 'Google accounts are not sent to Apple');
 });
 
 test('only the owner sees reports, hears about new ones and can remove an account', async () => {

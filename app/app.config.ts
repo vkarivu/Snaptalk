@@ -23,6 +23,8 @@ const config: ExpoConfig = {
   ios: {
     supportsTablet: true,
     bundleIdentifier: appId,
+    // Apple wants a new number for every upload.
+    buildNumber: process.env.BUILD_NUMBER ?? '1',
     usesAppleSignIn: appleSignIn,
     // Needs a paid Apple account as well, so the same test build goes without it. The age check then finds no answer.
     ...(appleSignIn && { entitlements: { 'com.apple.developer.declared-age-range': true } }),

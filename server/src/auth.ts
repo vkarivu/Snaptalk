@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { OAuth2Client } from 'google-auth-library';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { createRemoteJWKSet, importPKCS8, jwtVerify, SignJWT } from 'jose';
 import type { Config } from './config.ts';
 import type { Db, Queryable, Row } from './db.ts';
 
@@ -10,6 +10,8 @@ export interface Identity {
   email?: string;
   name?: string;
   picture?: string;
+  /** The bundle id that an Apple token was made for. */
+  client?: string;
 }
 
 const google = new OAuth2Client();
@@ -28,7 +30,43 @@ export async function verifyApple(token: string, c: Config): Promise<Identity> {
     audience: c.appleAudiences,
   });
   if (!payload.sub) throw new Error('missing subject');
-  return { provider: 'apple', sub: payload.sub, email: payload.email as string | undefined };
+  return { provider: 'apple', sub: payload.sub, email: payload.email as string | undefined, client: [payload.aud].flat()[0] };
+}
+
+/** Calls Apple's token service. The client secret is a short-lived token signed with the key from the developer account. */
+async function appleCall(path: 'token' | 'revoke', client: string, fields: Record<string, string>, c: Config): Promise<Row> {
+  const k = c.appleKey!;
+  const secret = await new SignJWT().setProtectedHeader({ alg: 'ES256', kid: k.keyId })
+    .setIssuer(k.teamId).setSubject(client).setAudience('https://appleid.apple.com').setIssuedAt().setExpirationTime('5m')
+    .sign(await importPKCS8(k.privateKey, 'ES256'));
+  const res = await fetch(`${c.appleUrl}/auth/${path}`, {
+    method: 'POST',
+    body: new URLSearchParams({ client_id: client, client_secret: secret, ...fields }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`Apple answered ${res.status}`);
+  return path === 'token' ? ((await res.json()) as Row) : {};
+}
+
+/** Keeps what is needed to disconnect this person from Apple later. A failure here must not stop the sign-in. */
+export async function keepAppleToken(db: Queryable, userId: string, client: string, code: string, c: Config): Promise<void> {
+  if (!c.appleKey) return;
+  try {
+    const { refresh_token } = await appleCall('token', client, { grant_type: 'authorization_code', code }, c);
+    if (refresh_token) await db.query('update users set apple_refresh = $2, apple_client = $3 where id = $1', [userId, refresh_token, client]);
+  } catch (e) {
+    console.error('Apple token was not kept:', (e as Error).message);
+  }
+}
+
+/** Disconnects a deleted account from Apple. The account goes even when Apple cannot be reached. */
+export async function revokeApple(user: Row, c: Config): Promise<void> {
+  if (!c.appleKey || !user.apple_refresh) return;
+  try {
+    await appleCall('revoke', user.apple_client, { token: user.apple_refresh, token_type_hint: 'refresh_token' }, c);
+  } catch (e) {
+    console.error('Apple sign-in was not disconnected:', (e as Error).message);
+  }
 }
 
 export const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');

@@ -1,0 +1,93 @@
+# Makes the App Store version on a GitHub Mac and, only when asked, uploads it to App Store Connect.
+# Uploading does not publish anything: testing in TestFlight and "Submit for Review" are separate steps in App Store Connect.
+# Needs a paid Apple Developer account. README.md lists the variables and secrets.
+name: App Store build
+on:
+  push:
+    branches: [claude/project-thread-qw5er4]
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload to App Store Connect (off = only check that it builds and signs)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: app-store
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: app
+    env:
+      APP_ID: com.cotopic.trial
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      KEY_ID: ${{ vars.ASC_KEY_ID }}
+      ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+      EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: 123-abc.apps.googleusercontent.com
+      EXPO_PUBLIC_API_URL: https://cotopic.onrender.com
+      BUILD_NUMBER: ${{ github.run_number }}
+      LANG: en_US.UTF-8
+    steps:
+      - name: Check the settings
+        if: github.event_name != 'push'
+        working-directory: .
+        env:
+          HAS_KEY: ${{ secrets.ASC_PRIVATE_KEY != '' }}
+        run: |
+          for name in APP_ID TEAM_ID KEY_ID ISSUER_ID EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID; do
+            [ -n "${!name}" ] || { echo "::error::$name is not set. See README.md."; missing=1; }
+          done
+          [ "$HAS_KEY" = true ] || { echo "::error::The secret ASC_PRIVATE_KEY is not set. See README.md."; missing=1; }
+          [ "$APP_ID" != com.snaptalk.app ] || { echo "::error::com.snaptalk.app is only for tests."; missing=1; }
+          [ -z "$missing" ]
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Use the newest Xcode
+        run: |
+          newest=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|_rc' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+      - run: npm ci
+      - run: echo "APP_NAME=$(node -p "require('./app-name.json').name")" >> "$GITHUB_ENV"
+      - run: npx expo prebuild --platform ios
+      # Signed for no one ("-"), which keeps the permissions inside the app. The next step signs it for the store.
+      - name: Build
+        run: >-
+          xcodebuild -workspace "ios/$APP_NAME.xcworkspace" -scheme "$APP_NAME" -configuration Release
+          -destination 'generic/platform=iOS' -archivePath build/App.xcarchive
+          CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
+          -quiet archive
+      - name: Check what was built
+        run: |
+          app="build/App.xcarchive/Products/Applications/$APP_NAME.app"
+          [ "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = "$APP_ID" ]
+          [ "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$BUILD_NUMBER" ]
+          codesign -d --entitlements - --xml "$app" > build/entitlements.plist
+          plutil -p build/entitlements.plist
+          for name in com.apple.developer.applesignin com.apple.developer.declared-age-range; do grep -q "$name" build/entitlements.plist; done
+          grep -q "$EXPO_PUBLIC_API_URL" "$app/main.jsbundle"
+          grep -q "$EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID" "$app/main.jsbundle"
+      - name: Sign, and upload if asked
+        if: github.event_name != 'push'
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          DESTINATION: ${{ inputs.upload && 'upload' || 'export' }}
+        run: |
+          key="$RUNNER_TEMP/asc.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$ASC_PRIVATE_KEY" > "$key")
+          plutil -create xml1 build/export.plist
+          plutil -insert method -string app-store-connect build/export.plist
+          plutil -insert destination -string "$DESTINATION" build/export.plist
+          plutil -insert signingStyle -string automatic build/export.plist
+          plutil -insert teamID -string "$TEAM_ID" build/export.plist
+          plutil -insert manageAppVersionAndBuildNumber -bool false build/export.plist
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist build/export.plist -exportPath build/out \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
