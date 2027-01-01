@@ -226,7 +226,7 @@ export default function Nearby() {
     />
   );
   const map = (
-    <View style={{ flex: keyboard && !wide ? 0.5 : 1, overflow: 'hidden' }} onLayout={(e) => { if (!keyboard) setMapHeight(e.nativeEvent.layout.height); }}>
+    <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => { if (!keyboard) setMapHeight(e.nativeEvent.layout.height); }}>
       <View style={keyboard && !wide ? { height: mapHeight } : { flex: 1 }}>
         <MapView start={start} target={target} pins={pins} me={place} onMove={(bounds, z, byHand) => {
           if (byHand || flying.current) mayShrink.current = true;
@@ -260,7 +260,7 @@ export default function Nearby() {
         <>
           {map}
           {permission}
-          <View style={keyboard ? { flex: 1.1 } : s.panel}>{switcher}{results}</View>
+          <View style={keyboard ? s.panelTyping : s.panel}>{switcher}{results}</View>
           <View style={s.bottomSearch}>{searchBox}</View>
         </>
       )}
@@ -270,6 +270,8 @@ export default function Nearby() {
 }
 const s = StyleSheet.create({
   side: { width: 400, borderRightWidth: 1, borderRightColor: color.line },
+  // A height, not flex: the phone apps keep using the old height as the flex basis, which pushes the tabs under the clock.
+  panelTyping: { flexShrink: 1, height: '62%' },
   panel: { flexShrink: 1, minHeight: 130, maxHeight: '48%' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: color.wash, borderRadius: 14, paddingHorizontal: 12, height: 42, borderWidth: 1.5, borderColor: 'transparent' },
   bottomSearch: { paddingHorizontal: 12, paddingVertical: 7, borderTopWidth: 1, borderTopColor: color.line },
