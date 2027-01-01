@@ -3,7 +3,7 @@ import { api, errorText } from '@/lib/api';
 import type { User } from '@/lib/types';
 import { Sheet, type SheetAction } from './ui';
 
-const REASONS = [
+export const REASONS = [
   ['spam', 'Spam or a scam'], ['harassment', 'Harassment or hate'], ['sexual', 'Sexual content'],
   ['child', 'Harm to a child'], ['danger', 'Someone is in danger'], ['other', 'Something else'],
 ] as const;

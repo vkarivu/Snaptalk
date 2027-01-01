@@ -16,6 +16,8 @@ if (production && !env.DATABASE_URL) throw new Error('DATABASE_URL is required i
 const reviewCode = env.REVIEW_CODE ?? '';
 if (reviewCode && reviewCode.length < 20) throw new Error('REVIEW_CODE must have at least 20 characters');
 
+const contactEmail = env.CONTACT_EMAIL || env.EXPO_PUBLIC_CONTACT_EMAIL || null;
+
 export const config = {
   production,
   port: num('PORT', 4000),
@@ -40,7 +42,9 @@ export const config = {
   /** Lets app store reviewers into one fixed account, because they cannot pass Google's sign-in checks. Empty means off. */
   reviewCode,
   /** Shown on the rules page. The second name is the one that hosts set up earlier already have. */
-  contactEmail: env.CONTACT_EMAIL || env.EXPO_PUBLIC_CONTACT_EMAIL || null,
+  contactEmail,
+  /** Whoever signs in with this Google account sees the reports in the app and can remove accounts. */
+  ownerEmail: env.OWNER_EMAIL || contactEmail,
   pinSecret: env.PIN_SECRET ?? randomBytes(16).toString('hex'),
   corsOrigins: list(env.CORS_ORIGINS),
   trustProxy: env.TRUST_PROXY === 'true',

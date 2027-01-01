@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { api, ApiError, setToken, whenSignedOut } from './api';
 import { live } from './live';
 import { loadToken, saveToken } from './storage';
-import type { Conversation, Me, ServerConfig } from './types';
+import type { Conversation, Me, Report, ServerConfig } from './types';
 
 export interface Place { lat: number; lng: number }
 type PlaceState = 'unknown' | 'asking' | 'on' | 'denied' | 'failed';
@@ -15,6 +15,8 @@ interface Session {
   place: Place | null;
   placeState: PlaceState;
   unread: number;
+  /** Open reports. Always 0 for everyone but the owner of the app. */
+  reports: number;
   retry(): void;
   signedIn(result: { token: string; user: Me }): Promise<void>;
   setMe(me: Me): void;
@@ -22,6 +24,7 @@ interface Session {
   /** Asks for permission if needed and returns the current position, or null. */
   locate(): Promise<Place | null>;
   refreshUnread(): void;
+  refreshReports(): void;
 }
 const Context = createContext<Session | null>(null);
 export const useSession = () => useContext(Context)!;
@@ -33,6 +36,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [place, setPlace] = useState<Place | null>(null);
   const [placeState, setPlaceState] = useState<PlaceState>('unknown');
   const [unread, setUnread] = useState(0);
+  const [reports, setReports] = useState(0);
   const watcher = useRef<Location.LocationSubscription | null>(null);
 
   const setMe = useCallback((u: Me) => {
@@ -49,6 +53,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setPlace(null);
     setPlaceState('unknown');
     setUnread(0);
+    setReports(0);
     setStatus('out');
   }, []);
 
@@ -103,12 +108,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
   }, []);
 
+  const owner = !!me?.owner;
+  const refreshReports = useCallback(() => {
+    if (owner) api<Report[]>('GET', '/reports').then((list) => setReports(list.length)).catch(() => {});
+  }, [owner]);
+
   useEffect(() => {
     if (status !== 'in') return;
     void locate();
     live.start();
     const stopListening = live.listen((e) => {
       if (e.type === 'ready' || (e.type === 'message' && e.message.conversationId)) refreshUnread();
+      if (e.type === 'ready' || e.type === 'report') refreshReports();
     });
     const state = AppState.addEventListener('change', (s) => {
       if (s === 'active') live.start();
@@ -118,10 +129,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       stopListening();
       state.remove();
     };
-  }, [status, locate, refreshUnread]);
+  }, [status, locate, refreshUnread, refreshReports]);
 
   const value = useMemo<Session>(() => ({
-    status, me, config, place, placeState, unread, retry: boot, setMe, locate, refreshUnread,
+    status, me, config, place, placeState, unread, reports, retry: boot, setMe, locate, refreshUnread, refreshReports,
     async signedIn({ token, user }) {
       setToken(token);
       await saveToken(token);
@@ -131,6 +142,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       await api('POST', '/auth/sign-out').catch(() => {});
       await clear();
     },
-  }), [status, me, config, place, placeState, unread, boot, setMe, locate, refreshUnread, clear]);
+  }), [status, me, config, place, placeState, unread, reports, boot, setMe, locate, refreshUnread, refreshReports, clear]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

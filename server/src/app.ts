@@ -11,6 +11,7 @@ import type { Config } from './config.ts';
 import type { Db, Row } from './db.ts';
 import { approximatePin, cellCenter, distanceMeters } from './geo.ts';
 import { Hub } from './hub.ts';
+import { banUser } from './reports.ts';
 import { isObjectionable, normalize, reasonKey, searchText } from './text.ts';
 
 declare module 'fastify' {
@@ -99,7 +100,9 @@ export async function buildApp(db: Db, config: Config) {
   };
   const USER_COLS = `u.id as u_id, u.name as u_name, u.avatar_url as u_avatar_url, u.avatar_version as u_avatar_version`;
   const expiry = (created: Date | string) => new Date(new Date(created).getTime() + lifeMs).toISOString();
-  const me = (u: Row) => ({ ...publicUser(u), email: u.email, registered: u.registered, lat: u.lat, lng: u.lng });
+  // Google has verified this address. Apple accounts do not count, because people can hide their address there.
+  const isOwner = (u: Row) => !!config.ownerEmail && !!u.google_sub && u.email?.toLowerCase() === config.ownerEmail.toLowerCase();
+  const me = (u: Row) => ({ ...publicUser(u), email: u.email, owner: isOwner(u), registered: u.registered, lat: u.lat, lng: u.lng });
   const message = (m: Row) => ({
     id: String(m.id),
     threadId: m.thread_id,
@@ -566,9 +569,35 @@ export async function buildApp(db: Db, config: Config) {
           'insert into reports (reporter, target, target_name, message_text, reason) values ($1, $2, $3, $4, $5)',
           [req.user.id, target.id, target.name, m?.body ?? null, req.body.reason],
         );
+        if (config.ownerEmail) {
+          const owners = await db.query('select id from users where google_sub is not null and lower(email) = lower($1)', [config.ownerEmail]);
+          hub.reported(owners.map((o) => o.id));
+        }
         return reply.code(201).send({ ok: true });
       },
     );
+    const owner = { preHandler: async (req: FastifyRequest) => { if (!isOwner(req.user)) throw new HttpError(404, 'Not found.'); } };
+    api.get('/api/reports', owner, async () =>
+      (await db.query(
+        `select r.id, r.reason, r.target_name, r.message_text, r.created_at, ${USER_COLS}
+         from reports r left join users u on u.id = r.target order by r.created_at desc limit 200`,
+      )).map((r) => ({
+        id: r.id, reason: r.reason, name: r.target_name, text: r.message_text,
+        createdAt: new Date(r.created_at).toISOString(), user: r.u_id ? publicUser(r, 'u_') : null,
+      })),
+    );
+    api.delete<{ Params: { id: string } }>('/api/reports/:id', { ...owner, schema: idParam }, async (req, reply) => {
+      await db.query('delete from reports where id = $1', [req.params.id]);
+      return reply.code(204).send();
+    });
+    api.post<{ Params: { id: string } }>('/api/reports/:id/remove', { ...owner, schema: idParam }, async (req, reply) => {
+      const [r] = await db.query('select target from reports where id = $1', [req.params.id]);
+      if (!r?.target) throw new HttpError(404, 'This account no longer exists.');
+      if (r.target === req.user.id) throw new HttpError(400, 'You cannot remove your own account here.');
+      await banUser(db, r.target);
+      hub.disconnect(r.target);
+      return reply.code(204).send();
+    });
   });
 
   // The first frame carries the token, so it never shows up in a URL or an access log.
