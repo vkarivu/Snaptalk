@@ -1,6 +1,6 @@
 import { Camera, Map as NativeMap, Marker, type CameraRef, type MapRef } from '@maplibre/maplibre-react-native';
 import { useEffect, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { color } from '@/lib/theme';
 import { MAP_STYLE, type MapProps } from './map-types';
 
@@ -27,8 +27,16 @@ export function MapView({ start, target, pins, me, onMove, onPin }: MapProps) {
       }
     }, 250);
   };
+  // Android silently ignores a move that comes before the map style has loaded, so keep it until then.
+  // An iPhone can move as soon as the camera exists, and so still works when the map pictures cannot be loaded.
+  const styled = useRef(false);
+  const waiting = useRef<MapProps['target']>(null);
+  const fly = (to: NonNullable<MapProps['target']>) =>
+    camera.current?.flyTo({ center: [to.lng, to.lat], zoom: to.zoom, duration: 700 });
   useEffect(() => {
-    if (target) camera.current?.flyTo({ center: [target.lng, target.lat], zoom: target.zoom, duration: 700 });
+    if (!target) return;
+    if (styled.current || (Platform.OS === 'ios' && camera.current)) fly(target);
+    else waiting.current = target;
   }, [target]);
   // Both phone maps add the status bar height to these positions by themselves.
   return (
@@ -36,6 +44,11 @@ export function MapView({ start, target, pins, me, onMove, onPin }: MapProps) {
       <NativeMap
         ref={map}
         style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} attribution logoPosition={{ top: 8, left: 8 }} compassPosition={{ top: 8, right: 8 }}
+        onDidFinishLoadingStyle={() => {
+          styled.current = true;
+          if (waiting.current) fly(waiting.current);
+          waiting.current = null;
+        }}
         onRegionDidChange={(e) => {
           ready.current = true;
           const { bounds: [west, south, east, north], zoom, userInteraction } = e.nativeEvent;
