@@ -17,6 +17,17 @@ import type { Bounds, PersonHit, ThreadHit, User } from '@/lib/types';
 type Mode = 'people' | 'groups';
 const NEAR_ZOOM = 15;
 
+type Area = { bounds: Bounds; zoom: number };
+/**
+ * On a phone the list is as tall as its rows and the map gets the rest, so a longer list makes the map shorter.
+ * People who drop off the map's edge that way must stay listed. Otherwise the list shrinks, the map grows, they come back, and so on.
+ */
+function onlyShorter(a: Area, b: Area) {
+  const slack = Math.abs(a.bounds.east - a.bounds.west) * 0.02;
+  return Math.abs(a.zoom - b.zoom) < 0.01 && Math.abs(a.bounds.west - b.bounds.west) < slack && Math.abs(a.bounds.east - b.bounds.east) < slack
+    && b.bounds.south >= a.bounds.south && b.bounds.north <= a.bounds.north;
+}
+
 export default function Nearby() {
   const router = useRouter();
   const { place, placeState, locate } = useSession();
@@ -25,7 +36,7 @@ export default function Nearby() {
   const left = useLeft();
   const [mode, setMode] = useState<Mode>('people');
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<{ bounds: Bounds; zoom: number } | null>(null);
+  const [view, setView] = useState<Area | null>(null);
   const [target, setTarget] = useState<MapProps['target']>(null);
   const [found, setFound] = useState<{ people: PersonHit[]; threads: ThreadHit[] } | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -44,14 +55,8 @@ export default function Nearby() {
     ];
     return () => subs.forEach((x) => x.remove());
   }, []);
-  // On a phone the list is only as tall as its rows, and the map gets the rest. A taller map shows more people, which
-  // makes the list taller again, so the list may only shrink after the person searches, moves the map or changes tab.
-  const [listFloor, setListFloor] = useState(0);
-  const contentHeight = useRef(0);
-  const mayShrink = useRef(true);
   const flying = useRef(false);
   useEffect(() => { flying.current = !!target; }, [target]);
-  useEffect(() => { mayShrink.current = true; }, [query]);
   // A new search starts with the nearest results, even when the list was scrolled down.
   useEffect(() => { list.current?.scrollToOffset({ offset: 0, animated: false }); }, [query]);
   const run = useRef(0);
@@ -68,16 +73,11 @@ export default function Nearby() {
   const search = useCallback(async () => {
     if (!view) return;
     const mine = ++run.current;
-    const shrink = mayShrink.current;
     const p: Record<string, string> = { q: query };
     for (const [k, v] of Object.entries({ ...view.bounds, ...(place ?? {}) })) p[k] = String(v);
     try {
       const r = await api<{ people: PersonHit[]; threads: ThreadHit[] }>('GET', `/search?${new URLSearchParams(p)}`);
       if (mine !== run.current) return;
-      if (shrink) {
-        mayShrink.current = false;
-        setListFloor(0);
-      } else setListFloor((h) => Math.max(h, contentHeight.current));
       setFound(r);
       setError('');
     } catch (e) {
@@ -167,7 +167,7 @@ export default function Nearby() {
   const switcher = (
     <View style={s.switch} accessibilityRole="tablist">
       {(['people', 'groups'] as const).map((m) => (
-        <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} aria-selected={mode === m} onPress={() => { setMode(m); setListFloor(0); }} style={[s.tab, mode === m && s.tabOn]}>
+        <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} aria-selected={mode === m} onPress={() => setMode(m)} style={[s.tab, mode === m && s.tabOn]}>
           <T kind="strong" style={mode !== m && { color: color.muted }}>
             {m === 'people' ? 'People' : 'Groups'}{found ? ` ${m === 'people' ? persons.length : threads.length}` : ''}
           </T>
@@ -179,8 +179,8 @@ export default function Nearby() {
   );
   const results = (
     <FlatList
-      ref={list} data={rows as any[]} keyExtractor={(x) => x.postId ?? x.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={wide || keyboard ? { flex: 1 } : { flexGrow: 0, flexShrink: 1, minHeight: listFloor }}
-      contentContainerStyle={{ paddingBottom: wide ? 16 : 0 }} onContentSizeChange={(_, h) => { contentHeight.current = h; }}
+      ref={list} data={rows as any[]} keyExtractor={(x) => x.postId ?? x.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={wide || keyboard ? { flex: 1 } : { flexGrow: 0, flexShrink: 1 }}
+      contentContainerStyle={{ paddingBottom: wide ? 16 : 0 }}
       ListHeaderComponent={error ? <T kind="error" style={{ padding: 16 }}>{error}</T> : undefined}
       ListEmptyComponent={found && !error ? (
         <View style={s.empty}>
@@ -229,9 +229,9 @@ export default function Nearby() {
     <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => { if (!keyboard) setMapHeight(e.nativeEvent.layout.height); }}>
       <View style={keyboard && !wide ? { height: mapHeight } : { flex: 1 }}>
         <MapView start={start} target={target} pins={pins} me={place} onMove={(bounds, z, byHand) => {
-          if (byHand || flying.current) mayShrink.current = true;
+          const moved = byHand || flying.current;
           flying.current = false;
-          setView({ bounds, zoom: z });
+          setView((v) => (!moved && v && onlyShorter(v, { bounds, zoom: z }) ? v : { bounds, zoom: z }));
         }} onPin={onPin} />
       </View>
       <IconButton name="locate" label="Go to where I am" onPress={goHome} style={s.locate} />
